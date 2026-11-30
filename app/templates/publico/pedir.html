@@ -353,10 +353,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 totalMonto += subtotal;
                 itemsArray.push({ plato_id: item.id, cantidad: item.cantidad });
 
+                const nombreSeguro = esc(item.nombre);
                 htmlItems += `
                 <div class="item-carrito-fila">
                     <div style="flex: 1; padding-right: 0.5rem;">
-                        <div class="fw-bold text-dark small">${item.nombre}</div>
+                        <div class="fw-bold text-dark small">${nombreSeguro}</div>
                         <div class="text-danger small fw-semibold">S/ ${subtotal.toFixed(2)} <span class="text-muted fw-normal">(${item.cantidad} &times; S/ ${item.precio.toFixed(2)})</span></div>
                     </div>
                     <div class="d-flex align-items-center gap-1">
@@ -365,7 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="valor-cant">${item.cantidad}</span>
                             <button type="button" class="btn-cant btn-cart-sumar" data-id="${item.id}" aria-label="Sumar">+</button>
                         </div>
-                        <button type="button" class="btn btn-sm btn-link text-muted p-1 ms-1 btn-cart-quitar" data-id="${item.id}" title="Quitar plato" aria-label="Quitar ${item.nombre}">
+                        <button type="button" class="btn btn-sm btn-link text-muted p-1 ms-1 btn-cart-quitar" data-id="${item.id}" title="Quitar plato" aria-label="Quitar ${nombreSeguro}">
                             <i class="bi bi-trash3 text-danger"></i>
                         </button>
                     </div>
