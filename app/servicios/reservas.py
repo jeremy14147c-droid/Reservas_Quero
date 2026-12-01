@@ -66,8 +66,12 @@ def validar_fecha(fecha_str, config_dao=None):
     return fecha
 
 
-def validar_personas(personas_str, config_dao=None):
-    """Las personas deben ser un entero entre 1 y el aforo del local."""
+def validar_personas(personas_str, config_dao=None, maximo=None):
+    """Las personas deben ser un entero positivo.
+
+    `maximo=None` significa sin tope (el staff puede crear grupos grandes).
+    La web pasa `config_local.max_personas_reserva`.
+    """
     config_dao = config_dao or config_dao_default
     try:
         personas = int(personas_str)
@@ -75,9 +79,10 @@ def validar_personas(personas_str, config_dao=None):
         raise ValueError("La cantidad de personas es inválida.")
     if personas < 1:
         raise ValueError("La reserva debe ser para al menos 1 persona.")
-    config = obtener_config(config_dao)
-    if personas > config["aforo_personas"]:
-        raise ValueError(f"Como máximo se puede reservar para {config['aforo_personas']} personas (aforo del local).")
+    if maximo is not None and personas > maximo:
+        raise ValueError(
+            f"Para grupos de más de {maximo} personas escríbenos por WhatsApp o llámanos al local."
+        )
     return personas
 
 
@@ -234,7 +239,7 @@ def horarios_con_semaforo(fecha, dao=None, config_dao=None, ahora=None):
 
 # ---------------------------------------------------------------- creación
 
-def _datos_comunes_validados(datos, exigir_consentimiento=True, config_dao=None):
+def _datos_comunes_validados(datos, exigir_consentimiento=True, config_dao=None, max_personas=None):
     """Validaciones compartidas por la web y el staff."""
     config_dao = config_dao or config_dao_default
     nombre = (datos.get("nombre") or "").strip()
@@ -255,7 +260,7 @@ def _datos_comunes_validados(datos, exigir_consentimiento=True, config_dao=None)
         raise ValueError("Se necesita tu consentimiento para tratar los datos de la reserva.")
 
     fecha = validar_fecha(datos.get("fecha"), config_dao=config_dao)
-    personas = validar_personas(datos.get("personas"), config_dao=config_dao)
+    personas = validar_personas(datos.get("personas"), config_dao=config_dao, maximo=max_personas)
     return nombre, telefono, correo, fecha, personas
 
 
@@ -289,10 +294,12 @@ def crear_reserva_web(datos, ahora=None, dao=None, cliente_dao=None, config_dao=
     config_dao = config_dao or config_dao_default
     ahora = ahora or ahora_local()
 
-    nombre, telefono, correo, fecha, personas = _datos_comunes_validados(datos, config_dao=config_dao)
+    config = obtener_config(config_dao)
+    nombre, telefono, correo, fecha, personas = _datos_comunes_validados(
+        datos, config_dao=config_dao, max_personas=config.get("max_personas_reserva", 15)
+    )
     hora = validar_hora_en_franjas(fecha, datos.get("hora"), dao=dao, config_dao=config_dao)
 
-    config = obtener_config(config_dao)
     anticipacion_min = config.get("anticipacion_min_min", 30)
     franja_min = config.get("franja_min", 30)
     reservable, motivo_reservable = franja_reservable(
@@ -414,8 +421,6 @@ def transicion_reserva(reserva_id, nuevo_estado, motivo=None, excede_cupo=None, 
         raise ValueError(f"No se puede pasar de '{estado_actual}' a '{nuevo_estado}'.")
 
     motivo_txt = (motivo or "").strip() or None
-    if nuevo_estado == "rechazada" and not motivo_txt:
-        raise ValueError("Para rechazar la reserva debes indicar el motivo.")
     if motivo_txt and len(motivo_txt) > 200:
         raise ValueError("El motivo es demasiado largo (máximo 200 caracteres).")
 
@@ -441,8 +446,21 @@ def confirmar_reserva(reserva_id, forzar=False, dao=None):
     return transicion_reserva(reserva_id, "confirmada", dao=dao)
 
 
-def rechazar_reserva(reserva_id, motivo, dao=None):
+def rechazar_reserva(reserva_id, motivo=None, dao=None):
     return transicion_reserva(reserva_id, "rechazada", motivo=motivo, dao=dao)
+
+
+def rechazar_pendientes_del_dia(fecha, motivo=None, dao=None):
+    """Rechaza SOLO las solicitudes pendientes de una fecha.
+
+    Cada reserva pasa por `transicion_reserva` (no se saltan reglas).
+    Devuelve cuántas se rechazaron.
+    """
+    dao = dao or reserva_dao_default
+    pendientes = dao.listar_pendientes_del_dia(fecha)
+    for fila in pendientes:
+        transicion_reserva(fila["reserva_id"], "rechazada", motivo=motivo, dao=dao)
+    return len(pendientes)
 
 
 def cancelar_reserva(reserva_id, motivo=None, dao=None):

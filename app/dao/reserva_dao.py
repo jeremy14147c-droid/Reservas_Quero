@@ -152,6 +152,13 @@ class ReservaDAO:
             (fecha,)
         )
 
+    def listar_pendientes_del_dia(self, fecha):
+        """Solo las solicitudes pendientes de una fecha (para 'Rechazar todas')."""
+        return consultar_todos(
+            "SELECT reserva_id FROM reserva WHERE fecha = %s AND estado = 'pendiente' ORDER BY hora",
+            (fecha,)
+        )
+
     def actualizar_estado(self, reserva_id, nuevo_estado, motivo=None, excede_cupo=None):
         """Actualiza el estado de la reserva."""
         return ejecutar_retornando(

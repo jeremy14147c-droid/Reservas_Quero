@@ -148,6 +148,12 @@ class PedidoDAO:
             """
         )
 
+    def listar_pendientes(self):
+        """Solo las solicitudes pendientes (para 'Rechazar todas')."""
+        return consultar_todos(
+            "SELECT pedido_id FROM pedido WHERE estado = 'pendiente' ORDER BY creado_en"
+        )
+
     def listar_cocina(self):
         """Lista los pedidos en preparación con agregación JSON de sus líneas."""
         return consultar_todos(

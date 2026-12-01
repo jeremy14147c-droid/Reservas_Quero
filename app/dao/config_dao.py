@@ -25,6 +25,7 @@ class ConfigDAO:
                 tolerancia_min = %s,
                 umbral_preparacion_min = %s,
                 max_reservas_web_por_telefono = %s,
+                max_personas_reserva = %s,
                 umbral_alerta_pct = %s,
                 hora_apertura = %s,
                 hora_cierre = %s,

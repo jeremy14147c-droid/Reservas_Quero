@@ -90,6 +90,7 @@ def reservar():
         "publico/reservar.html", config=config, horarios=horarios,
         fecha_sel=fecha_sel, fechas_permitidas=fechas_permitidas,
         aforo=config_local["aforo_personas"],
+        max_personas=config_local.get("max_personas_reserva", 15),
     )
 
 

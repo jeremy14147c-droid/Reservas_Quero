@@ -47,6 +47,11 @@
     .barra-ocupacion { margin-bottom: 4px; }
     .ocupacion-resumen { white-space: nowrap; }
     .badge-capa { font-size: 0.72rem; }
+    /* Fase 3.9: fecha y hora resaltadas de un vistazo */
+    .bloque-fecha-hora { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 0.5rem; font-weight: 700; font-size: 0.95rem; }
+    .bfh-pendiente { background: #fff3cd; color: #664d03; }
+    .bfh-confirmada { background: #d1e7dd; color: #0f5132; }
+    .bfh-cancelada { background: #e2e3e5; color: #41464b; }
     .menu-acciones .dropdown-menu { min-width: 210px; }
 </style>
 {% endblock %}
@@ -320,7 +325,10 @@ function pintarPendientes() {
         panelPendientes.innerHTML = '<p class="text-muted small mb-0 px-2 py-3 text-center">No hay solicitudes pendientes.</p>';
         return;
     }
-    let html = '<div class="row g-2">';
+    let html = `<div class="d-flex justify-content-end mb-2">
+        <button class="btn btn-outline-danger btn-sm" data-requiere-conexion onclick="rechazarTodasReservas(${lista.length})">
+            <i class="bi bi-x-octagon"></i> Rechazar todas (${lista.length})
+        </button></div><div class="row g-2">`;
     lista.forEach(r => {
         html += `
         <div class="col-12 col-md-6 col-xl-4">
@@ -332,7 +340,8 @@ function pintarPendientes() {
                             <span class="badge bg-dark badge-capa">${esc(r.codigo)}</span>
                             ${r.actividad_24h ? '<span class="badge bg-info badge-capa">ya pidió hace menos de 24 h</span>' : ''}
                             <div class="small text-muted">
-                                ${fechaTexto(r.fecha)} · ${hora12(r.hora)} · ${r.cantidad_personas} ${r.cantidad_personas === 1 ? 'persona' : 'personas'}
+                                <span class="bloque-fecha-hora bfh-pendiente">${fechaTexto(r.fecha)} · ${hora12(r.hora)}</span>
+                                · ${r.cantidad_personas} ${r.cantidad_personas === 1 ? 'persona' : 'personas'}
                                 <br><i class="bi bi-telephone"></i> ${esc(r.cliente_telefono)}
                                 ${r.nota ? '<br><i class="bi bi-chat-left-text"></i> ' + esc(r.nota) : ''}
                             </div>
@@ -429,7 +438,8 @@ function tarjetaReserva(r) {
                     <span class="badge bg-dark badge-capa">${esc(r.codigo)}</span>
                     ${r.excede_cupo ? '<span class="badge bg-warning text-dark badge-capa" title="Fue forzada: superó el cupo">Forzada</span>' : ''}
                     <div class="small text-muted">
-                        ${hora12(r.hora)} · ${r.cantidad_personas} pax
+                        <span class="bloque-fecha-hora bfh-${r.estado === 'llego' ? 'confirmada' : (r.estado === 'confirmada' ? 'confirmada' : 'cancelada')}">${fechaTexto(r.fecha)} · ${hora12(r.hora)}</span>
+                        · ${r.cantidad_personas} pax
                         ${r.hasta ? '· hasta ' + hora12(r.hasta) : ''}
                         ${r.nota ? '<br><i class="bi bi-chat-left-text"></i> ' + esc(r.nota) : ''}
                     </div>
@@ -512,10 +522,20 @@ async function liberar(id) {
     refrescar();
 }
 async function rechazarReserva(id) {
-    const motivo = prompt('Motivo del rechazo (obligatorio):');
-    if (!motivo || !motivo.trim()) return;
+    if (!confirm('¿Rechazar esta solicitud?')) return;
+    const motivo = prompt('Motivo del rechazo (opcional, deja vacío si no):') || '';
     const r = await api('/api/v1/reservas/' + id + '/rechazar', { motivo: motivo.trim() });
     r.cuerpo.ok ? mostrarAviso('Solicitud rechazada.') : mostrarAviso(r.cuerpo.error.mensaje, true);
+    refrescar();
+}
+async function rechazarTodasReservas(cantidad) {
+    if (!confirm(`¿Rechazar TODAS las ${cantidad} solicitudes pendientes de este día?`)) return;
+    const motivo = prompt('Motivo común (opcional, deja vacío si no):') || '';
+    const r = await api('/api/v1/reservas/rechazar-pendientes',
+        { fecha: inputFecha.value, motivo: motivo.trim() });
+    r.cuerpo.ok
+        ? mostrarAviso(`Se rechazaron ${r.cuerpo.datos.rechazadas} solicitudes.`)
+        : mostrarAviso(r.cuerpo.error.mensaje, true);
     refrescar();
 }
 async function cancelarReserva(id) {

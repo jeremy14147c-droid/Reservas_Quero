@@ -93,10 +93,10 @@ def test_transiciones_validas_e_invalidas(app, limpiar_reservas_f2):
         with pytest.raises(ValueError, match="estado final"):
             servicio_reservas.transicion_reserva(r["reserva_id"], "llego")
 
-        # rechazar exige motivo
+        # rechazar NO exige motivo (decisión del 01/12/2026)
         r2 = _insertar_reserva(cliente["cliente_id"], fecha, franjas[1], estado='pendiente', canal='web')
-        with pytest.raises(ValueError, match="motivo"):
-            servicio_reservas.transicion_reserva(r2["reserva_id"], "rechazada")
+        rechazada = servicio_reservas.transicion_reserva(r2["reserva_id"], "rechazada")
+        assert rechazada["estado"] == "rechazada"
 
 
 # ---------------------------------------------------------------- la web NO reserva hora llena

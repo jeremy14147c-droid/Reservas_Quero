@@ -191,6 +191,19 @@ def crear_reserva():
         return _manejar_error_negocio(e)
 
 
+@api_bp.route("/reservas/rechazar-pendientes", methods=["POST"])
+@requiere_rol("admin", "empleado")
+def rechazar_pendientes_reservas():
+    """Rechaza todas las solicitudes pendientes de la fecha del tablero (una sola confirmación)."""
+    datos = request.get_json(silent=True) or {}
+    fecha = datos.get("fecha") or servicio_reservas.hoy()
+    try:
+        cantidad = servicio_reservas.rechazar_pendientes_del_dia(fecha, datos.get("motivo"))
+        return respuesta_ok({"rechazadas": cantidad})
+    except Exception as e:
+        return _manejar_error_negocio(e)
+
+
 @api_bp.route("/reservas/<int:reserva_id>/confirmar", methods=["POST"])
 @requiere_rol("admin", "empleado")
 def confirmar_reserva(reserva_id):
@@ -366,6 +379,18 @@ def actualizar_lineas(pedido_id):
     try:
         detalle = servicio_pedidos.actualizar_lineas(pedido_id, datos.get("items"))
         return respuesta_ok(_serializar_pedido(detalle))
+    except Exception as e:
+        return _manejar_error_pedido(e)
+
+
+@api_bp.route("/pedidos/rechazar-pendientes", methods=["POST"])
+@requiere_rol("admin", "empleado")
+def rechazar_pendientes_pedidos():
+    """Rechaza todas las solicitudes pendientes de la cola (una sola confirmación)."""
+    datos = request.get_json(silent=True) or {}
+    try:
+        cantidad = servicio_pedidos.rechazar_pendientes(datos.get("motivo"))
+        return respuesta_ok({"rechazados": cantidad})
     except Exception as e:
         return _manejar_error_pedido(e)
 

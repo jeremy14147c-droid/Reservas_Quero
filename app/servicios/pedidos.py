@@ -186,8 +186,6 @@ def transicion_pedido(pedido_id, nuevo_estado, motivo_rechazo=None, dao=None):
         raise ValueError(f"No se puede pasar de '{estado_actual}' a '{nuevo_estado}'.")
 
     motivo = (motivo_rechazo or "").strip() or None
-    if nuevo_estado == "rechazado" and not motivo:
-        raise ValueError("Para rechazar el pedido debes indicar el motivo.")
     if motivo and len(motivo) > 200:
         raise ValueError("El motivo es demasiado largo (máximo 200 caracteres).")
 
@@ -214,8 +212,20 @@ def aceptar_pedido(pedido_id, dao=None):
     return transicion_pedido(pedido_id, "aceptado", dao=dao)
 
 
-def rechazar_pedido(pedido_id, motivo, dao=None):
+def rechazar_pedido(pedido_id, motivo=None, dao=None):
     return transicion_pedido(pedido_id, "rechazado", motivo_rechazo=motivo, dao=dao)
+
+
+def rechazar_pendientes(motivo=None, dao=None):
+    """Rechaza SOLO las solicitudes pendientes de la cola.
+
+    Cada pedido pasa por `transicion_pedido`. Devuelve cuántos se rechazaron.
+    """
+    dao = dao or pedido_dao_default
+    pendientes = dao.listar_pendientes()
+    for fila in pendientes:
+        transicion_pedido(fila["pedido_id"], "rechazado", motivo_rechazo=motivo, dao=dao)
+    return len(pendientes)
 
 
 def cancelar_pedido(pedido_id, motivo=None, dao=None):

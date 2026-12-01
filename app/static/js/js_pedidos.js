@@ -101,6 +101,11 @@ function pintarColumna(nombreLista, idCol, idConteo, esPendiente) {
         return;
     }
     let html = '';
+    if (esPendiente) {
+        const n = datosCola[nombreLista].length;
+        html += `<div class="d-grid mb-2"><button class="btn btn-outline-danger btn-sm" onclick="rechazarTodosPedidos(${n})">
+            <i class="bi bi-x-octagon"></i> Rechazar todas (${n})</button></div>`;
+    }
     (datosCola[nombreLista] || []).forEach(p => { html += tarjetaPedido(p, esPendiente); });
     col.innerHTML = html;
 }
@@ -163,7 +168,11 @@ function tarjetaPedido(p, esPendiente) {
                     ${menuPedido(p)}
                 </div>
             </div>
-            <div class="small text-muted">A las ${horaCorta(p.creado_en)}</div>
+            <div class="small text-muted">
+                <span class="bloque-fecha-hora" style="display:inline-block;padding:.15rem .5rem;border-radius:.5rem;font-weight:700;background:${p.estado === 'pendiente' ? '#fff3cd' : (p.estado === 'rechazado' || p.estado === 'cancelado' ? '#e2e3e5' : '#d1e7dd')};">
+                    Pedido N° ${p.pedido_id} · ${horaCorta(p.creado_en)}
+                </span>
+            </div>
             ${acciones}
         </div>
     </div>`;
@@ -201,10 +210,18 @@ async function aceptarPedido(id) {
     refrescarCola();
 }
 async function rechazarPedido(id) {
-    const motivo = prompt('Motivo del rechazo (obligatorio):');
-    if (!motivo || !motivo.trim()) return;
+    if (!confirm('¿Rechazar este pedido?')) return;
+    const motivo = prompt('Motivo del rechazo (opcional):') || '';
     const r = await apiQ('/api/v1/pedidos/' + id + '/rechazar', { motivo: motivo.trim() });
     r.cuerpo.ok ? mostrarToast('Pedido rechazado.')
+                : mostrarToast(r.cuerpo.error.mensaje, true);
+    refrescarCola();
+}
+async function rechazarTodosPedidos(cantidad) {
+    if (!confirm(`¿Rechazar TODOS los ${cantidad} pedidos pendientes?`)) return;
+    const motivo = prompt('Motivo común (opcional):') || '';
+    const r = await apiQ('/api/v1/pedidos/rechazar-pendientes', { motivo: motivo.trim() });
+    r.cuerpo.ok ? mostrarToast(`Se rechazaron ${r.cuerpo.datos.rechazados} pedidos.`)
                 : mostrarToast(r.cuerpo.error.mensaje, true);
     refrescarCola();
 }

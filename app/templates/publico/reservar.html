@@ -62,7 +62,12 @@
                         <div class="col-md-6">
                             <label for="personas" class="form-label fw-semibold">¿Cuántas personas? *</label>
                             <input type="number" class="form-control" id="personas" name="personas" min="1"
-                                   max="{{ aforo }}" required value="{{ request.form.get('personas', '2') }}">
+                                   max="{{ max_personas }}" required value="{{ request.form.get('personas', '2') }}">
+                            <div class="form-text">
+                                Para grupos de más de {{ max_personas }} personas
+                                {% if marca.whatsapp_url %}<a href="{{ marca.whatsapp_url }}" target="_blank" rel="noopener noreferrer">escríbenos por WhatsApp</a>{% endif %}
+                                {% if marca.telefono_url %} o <a href="{{ marca.telefono_url }}">llámanos al {{ marca.whatsapp_numero }}</a>{% endif %}.
+                            </div>
                         </div>
                     </div>
 

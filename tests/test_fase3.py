@@ -80,14 +80,10 @@ def test_transiciones_validas_e_invalidas(app, limpiar_pedidos_f3):
         with pytest.raises(ValueError, match="No se puede pasar"):
             servicio_pedidos.transicion_pedido(pid, "listo")
 
-        # inválido: rechazar exige motivo
+        # rechazar NO exige motivo: el motivo es opcional (decisión del 01/12/2026)
         ped2 = servicio_pedidos.crear_pedido_recojo_web(
             datos_recojo(plato["plato_id"], TELS_F3[1]))
-        with pytest.raises(ValueError, match="motivo"):
-            servicio_pedidos.transicion_pedido(ped2["pedido_id"], "rechazado")
-        # con motivo sí se rechaza
-        out2 = servicio_pedidos.transicion_pedido(
-            ped2["pedido_id"], "rechazado", motivo_rechazo="llegamos muy tarde")
+        out2 = servicio_pedidos.transicion_pedido(ped2["pedido_id"], "rechazado")
         assert out2["estado"] == "rechazado"
 
         # inválido: los estados finales no cambian (rechazado está final)
