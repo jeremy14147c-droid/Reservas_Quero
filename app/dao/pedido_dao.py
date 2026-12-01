@@ -134,7 +134,11 @@ class PedidoDAO:
                    (CASE WHEN p.cliente_id IS NOT NULL THEN (
                          SELECT coalesce(a.pedidos_24h + a.reservas_24h, 0)
                          FROM v_cliente_actividad_24h a WHERE a.cliente_id = p.cliente_id
-                     ) ELSE 0 END) > 0 AS actividad_24h
+                     ) ELSE 0 END) > 0 AS actividad_24h,
+                   EXISTS (
+                       SELECT 1 FROM comprobante_pago cp
+                       WHERE cp.pedido_id = p.pedido_id AND cp.estado = 'pendiente'
+                   ) AS tiene_comprobante
             FROM pedido p
             JOIN v_pedido_resumen r ON r.pedido_id = p.pedido_id
             LEFT JOIN cliente c ON c.cliente_id = p.cliente_id

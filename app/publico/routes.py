@@ -153,3 +153,29 @@ def pedido_estado(token):
         return render_template("errores/404.html"), 404
     config = _config_basica()
     return render_template("publico/pedido_estado.html", pedido=pedido, config=config)
+
+
+@publico_bp.route("/pedido/<uuid:token>/comprobante", methods=["POST"])
+def subir_comprobante(token):
+    """Permite al cliente adjuntar una captura de su pago para acelerar la verificación (Fase 3.7)."""
+    # Campo trampa (honeypot)
+    if (request.form.get("pagina_web") or "").strip():
+        flash("Operación rechazada.", "danger")
+        return redirect(url_for("publico.pedido_estado", token=token))
+
+    archivo = request.files.get("comprobante")
+    if not archivo or not archivo.filename:
+        flash("Debes seleccionar una imagen para adjuntar.", "danger")
+        return redirect(url_for("publico.pedido_estado", token=token))
+
+    try:
+        servicio_pedidos.adjuntar_comprobante(str(token), archivo)
+        flash("Comprobante recibido con éxito. El local lo está verificando.", "success")
+    except ValueError as e:
+        if "no existe" in str(e).lower():
+            return render_template("errores/404.html"), 404
+        flash(str(e), "danger")
+    except Exception:
+        flash("Ocurrió un error al procesar la imagen del comprobante.", "danger")
+
+    return redirect(url_for("publico.pedido_estado", token=token))

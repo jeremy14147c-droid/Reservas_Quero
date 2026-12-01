@@ -18,13 +18,16 @@ from app.dao.pedido_dao import PedidoDAO
 from app.dao.carta_dao import CartaDAO
 from app.dao.cliente_dao import ClienteDAO
 from app.dao.config_dao import ConfigDAO
+from app.dao.comprobante_dao import ComprobanteDAO
 from app.utils import normalizar_telefono
 from app.servicios import clientes as servicio_clientes
+from app.servicios import archivos as servicio_archivos
 
 pedido_dao_default = PedidoDAO()
 carta_dao_default = CartaDAO()
 cliente_dao_default = ClienteDAO()
 config_dao_default = ConfigDAO()
+comprobante_dao_default = ComprobanteDAO()
 
 # Única fuente de verdad de los estados
 TRANSICIONES_VALIDAS = {
@@ -310,10 +313,11 @@ def obtener_resumen(pedido_id, dao=None):
     return dao.obtener_resumen(pedido_id)
 
 
-def obtener_pedido_detalle(pedido_id, dao=None, cliente_dao=None):
-    """Detalle completo para el panel del staff: pedido + líneas + cliente."""
+def obtener_pedido_detalle(pedido_id, dao=None, cliente_dao=None, comprobante_dao=None):
+    """Detalle completo para el panel del staff: pedido + líneas + cliente + comprobante."""
     dao = dao or pedido_dao_default
     cliente_dao = cliente_dao or cliente_dao_default
+    cdao = comprobante_dao or comprobante_dao_default
 
     detalle = dao.obtener_pedido_detalle(pedido_id)
     if not detalle:
@@ -329,6 +333,9 @@ def obtener_pedido_detalle(pedido_id, dao=None, cliente_dao=None):
         )
     else:
         detalle["actividad_24h"] = False
+
+    # Comprobante adjunto (Fase 3.7)
+    detalle["comprobante"] = cdao.obtener_ultimo_por_pedido(pedido_id)
     return detalle
 
 
@@ -375,6 +382,15 @@ def obtener_cola(dao=None):
         elif fila["estado"] == "aceptado":
             cola["por_cobrar"].append(fila)
 
+    # Fase 3.7: En 'por_cobrar', los pedidos con comprobante recibido van primero
+    cola["por_cobrar"].sort(
+        key=lambda p: (
+            0 if p.get("tiene_comprobante") else 1,
+            p.get("creado_en") or p.get("preparacion_en"),
+            p.get("pedido_id") or 0
+        )
+    )
+
     # Fase 3.6: Recojo primero en 'en_cocina' y 'listos'
     cola["en_cocina"] = ordenar_pedidos_cocina_y_listos(cola["en_cocina"])
     cola["listos"] = ordenar_pedidos_cocina_y_listos(cola["listos"])
@@ -406,10 +422,11 @@ def obtener_cocina(dao=None, config_dao=None):
     return ordenar_pedidos_cocina_y_listos(cocina)
 
 
-def obtener_pedido_publico(token, dao=None, config_dao=None):
+def obtener_pedido_publico(token, dao=None, config_dao=None, comprobante_dao=None):
     """Datos del pedido para la página del cliente."""
     dao = dao or pedido_dao_default
     config_dao = config_dao or config_dao_default
+    cdao = comprobante_dao or comprobante_dao_default
 
     pedido = dao.obtener_pedido_publico(token)
     if not pedido:
@@ -426,4 +443,87 @@ def obtener_pedido_publico(token, dao=None, config_dao=None):
         }
     else:
         pedido["instrucciones_pago"] = None
+
+    # Último comprobante del cliente (Fase 3.7)
+    pedido["comprobante"] = cdao.obtener_ultimo_por_pedido(pedido["pedido_id"])
     return pedido
+
+
+# ---------------------------------------------------------------- comprobantes (Fase 3.7)
+
+def adjuntar_comprobante(token, archivo, dao=None, comprobante_dao=None):
+    """Adjunta un comprobante de pago subido por el cliente."""
+    dao = dao or pedido_dao_default
+    cdao = comprobante_dao or comprobante_dao_default
+
+    pedido = dao.obtener_pedido_publico(token)
+    if not pedido:
+        raise ValueError("El pedido no existe o el enlace no es válido.")
+
+    if pedido["estado"] != "aceptado" or pedido["cobrado"]:
+        raise ValueError("Solo se pueden adjuntar comprobantes a pedidos aceptados pendientes de cobro.")
+
+    pendientes = cdao.contar_pendientes_por_pedido(pedido["pedido_id"])
+    if pendientes >= 3:
+        raise ValueError("Ya tienes 3 comprobantes pendientes de revisión. Por favor espera a que el personal los verifique.")
+
+    # Procesar y optimizar imagen con Pillow (máx 1200px, JPEG q70, sin EXIF)
+    datos_img = servicio_archivos.procesar_imagen_comprobante(archivo)
+
+    return cdao.insertar(
+        pedido["pedido_id"],
+        datos_img["contenido"],
+        datos_img["tipo_mime"],
+        datos_img["bytes"]
+    )
+
+
+def confirmar_pago_comprobante(pedido_id, comprobante_id, personal_id, medio="yape", dao=None, comprobante_dao=None):
+    """El staff confirma el pago tras verificar en su Yape real:
+    Registra el pago por el saldo completo, aprueba el comprobante y el pedido pasa a en_preparacion.
+    """
+    dao = dao or pedido_dao_default
+    cdao = comprobante_dao or comprobante_dao_default
+
+    resumen = dao.obtener_resumen(pedido_id)
+    if not resumen:
+        raise ValueError("El pedido no existe.")
+
+    total = float(resumen["total"] or 0)
+    pagado = float(resumen["pagado"] or 0)
+    saldo = round(total - pagado, 2)
+
+    if saldo <= 0:
+        raise ValueError("El pedido ya está completamente cobrado.")
+
+    # 1. Registrar pago por el saldo pendiente (transiciona el recojo a en_preparacion si queda cobrado)
+    pago_res = registrar_pago(
+        pedido_id=pedido_id,
+        medio=medio,
+        monto=saldo,
+        referencia="Comprobante verificado",
+        personal_id=personal_id,
+        dao=dao
+    )
+
+    # 2. Aprobar comprobante si existe
+    if comprobante_id:
+        cdao.actualizar_estado(comprobante_id, "aprobado", revisado_por=personal_id)
+
+    return pago_res
+
+
+def cobrar_efectivo_completo(pedido_id, personal_id, dao=None):
+    """Registra el cobro completo en efectivo por el staff."""
+    return confirmar_pago_comprobante(pedido_id, None, personal_id, medio="efectivo", dao=dao)
+
+
+def rechazar_comprobante(comprobante_id, motivo, personal_id, comprobante_dao=None):
+    """Rechaza un comprobante indicando el motivo."""
+    cdao = comprobante_dao or comprobante_dao_default
+    motivo_limpio = (motivo or "").strip()
+    if not motivo_limpio:
+        raise ValueError("Debes ingresar un motivo para rechazar el comprobante.")
+
+    return cdao.actualizar_estado(comprobante_id, "rechazado", revisado_por=personal_id, motivo_rechazo=motivo_limpio)
+

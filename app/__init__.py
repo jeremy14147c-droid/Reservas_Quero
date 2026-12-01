@@ -157,6 +157,16 @@ def registrar_manejadores_error(app):
             return respuesta_error("NO_ENCONTRADO", "El recurso solicitado no existe.", 404)
         return render_template("errores/404.html"), 404
 
+    @app.errorhandler(413)
+    def error_archivo_muy_grande(e):
+        if request.path.startswith("/api/"):
+            return respuesta_error("ARCHIVO_DEMASIADO_GRANDE", "El archivo supera el tamaño máximo permitido de 5 MB.", 413)
+        flash("El archivo adjunto supera el tamaño máximo permitido de 5 MB.", "danger")
+        refer = request.referrer
+        if refer:
+            return redirect(refer)
+        return render_template("errores/400.html"), 413
+
     @app.errorhandler(500)
     def error_servidor(e):
         if request.path.startswith("/api/"):

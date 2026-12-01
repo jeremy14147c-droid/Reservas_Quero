@@ -123,10 +123,13 @@ function tarjetaPedido(p, esPendiente) {
             <button class="btn btn-outline-danger btn-sm" onclick="rechazarPedido(${p.pedido_id})"><i class="bi bi-x-lg"></i> Rechazar</button>
         </div>`;
     } else if (p.estado === 'aceptado') {
+        const textoBtn = p.tiene_comprobante ? 'Revisar pago' : 'Registrar pago';
+        const iconoBtn = p.tiene_comprobante ? 'bi-receipt' : 'bi-cash-coin';
+        const claseBtn = p.tiene_comprobante ? 'btn-warning text-dark fw-bold' : 'btn-primary';
         acciones = `
         <div class="mt-2 d-flex gap-1">
-            <a class="btn btn-primary btn-sm flex-fill" href="/staff/pedido/${p.pedido_id}">
-                <i class="bi bi-cash-coin"></i> Registrar pago</a>
+            <a class="btn ${claseBtn} btn-sm flex-fill" href="/staff/pedido/${p.pedido_id}">
+                <i class="bi ${iconoBtn}"></i> ${textoBtn}</a>
         </div>`;
     } else if (p.estado === 'en_preparacion') {
         acciones = `
@@ -152,6 +155,7 @@ function tarjetaPedido(p, esPendiente) {
                 <div>
                     ${cliente}
                     ${p.tipo === 'recojo' && p.actividad_24h ? '<span class="badge bg-info">ya pidió hace menos de 24 h</span>' : ''}
+                    ${p.tiene_comprobante ? '<span class="badge bg-success text-white"><i class="bi bi-receipt"></i> Comprobante recibido</span>' : ''}
                     <div class="small mt-1">${tipoMarca} ${chipCobro} <span class="text-muted">N° ${p.pedido_id}</span></div>
                 </div>
                 <div class="dropdown menu-acciones">

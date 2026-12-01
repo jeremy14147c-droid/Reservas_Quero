@@ -87,7 +87,7 @@ def test_no_puede_adjuntar_comprobante_a_pedido_ajeno_o_invalido(cliente):
     assert resp.status_code in (404, 400)
 
 
-def test_staff_puede_ver_comprobante_con_sesion(cliente, pedido_aceptado_recojo, usuario_prueba, app):
+def test_staff_puede_ver_comprobante_con_sesion(cliente, usuario_prueba, pedido_aceptado_recojo, app):
     """La ruta /staff/comprobante/<id> entrega la imagen con sesión staff y exige login para extraños."""
     pid = pedido_aceptado_recojo["pedido_id"]
 
@@ -112,7 +112,7 @@ def test_staff_puede_ver_comprobante_con_sesion(cliente, pedido_aceptado_recojo,
     assert "no-cache" in resp_staff.headers.get("Cache-Control", "")
 
 
-def test_confirmar_pago_un_clic_y_enviar_a_cocina(cliente, pedido_aceptado_recojo, usuario_prueba, app):
+def test_confirmar_pago_un_clic_y_enviar_a_cocina(cliente, usuario_prueba, pedido_aceptado_recojo, app):
     """El botón 'Confirmar pago y enviar a cocina' registra el pago total, aprueba comprobante y pasa a en_preparacion."""
     pid = pedido_aceptado_recojo["pedido_id"]
 
@@ -123,22 +123,27 @@ def test_confirmar_pago_un_clic_y_enviar_a_cocina(cliente, pedido_aceptado_recoj
         )
     cid = comp["comprobante_id"]
 
-    cliente.post("/auth/login", data={"correo": "admin_test@quero.pe", "password": "clave123"})
+    try:
+        cliente.post("/auth/login", data={"correo": "admin_test@quero.pe", "password": "clave123"})
 
-    resp = cliente.post(f"/staff/pedido/{pid}/confirmar-comprobante", data={"comprobante_id": cid}, follow_redirects=True)
-    assert resp.status_code == 200
+        resp = cliente.post(f"/staff/pedido/{pid}/confirmar-comprobante", data={"comprobante_id": cid}, follow_redirects=True)
+        assert resp.status_code == 200
 
-    with app.app_context():
-        p_act = consultar_uno("SELECT estado FROM pedido WHERE pedido_id = %s", (pid,))
-        comp_act = consultar_uno("SELECT estado, revisado_por FROM comprobante_pago WHERE comprobante_id = %s", (cid,))
-        pagos = consultar_uno("SELECT count(*)::INT as n, sum(monto) as total FROM pago WHERE pedido_id = %s", (pid,))
+        with app.app_context():
+            p_act = consultar_uno("SELECT estado FROM pedido WHERE pedido_id = %s", (pid,))
+            comp_act = consultar_uno("SELECT estado, revisado_por FROM comprobante_pago WHERE comprobante_id = %s", (cid,))
+            pagos = consultar_uno("SELECT count(*)::INT as n, sum(monto) as total FROM pago WHERE pedido_id = %s", (pid,))
 
-    assert p_act["estado"] == "en_preparacion"
-    assert comp_act["estado"] == "aprobado"
-    assert pagos["n"] == 1
+        assert p_act["estado"] == "en_preparacion"
+        assert comp_act["estado"] == "aprobado"
+        assert pagos["n"] == 1
+    finally:
+        with app.app_context():
+            ejecutar("DELETE FROM comprobante_pago WHERE pedido_id = %s", (pid,))
+            ejecutar("DELETE FROM pago WHERE pedido_id = %s", (pid,))
 
 
-def test_rechazar_comprobante_pide_motivo_y_pedido_sigue_aceptado(cliente, pedido_aceptado_recojo, usuario_prueba, app):
+def test_rechazar_comprobante_pide_motivo_y_pedido_sigue_aceptado(cliente, usuario_prueba, pedido_aceptado_recojo, app):
     """Rechazar comprobante marca estado 'rechazado' con su motivo; el pedido continúa en 'aceptado'."""
     pid = pedido_aceptado_recojo["pedido_id"]
 
@@ -165,3 +170,68 @@ def test_rechazar_comprobante_pide_motivo_y_pedido_sigue_aceptado(cliente, pedid
     assert comp_act["estado"] == "rechazado"
     assert comp_act["motivo_rechazo"] == "Monto incompleto o captura borrosa"
     assert p_act["estado"] == "aceptado"  # No cambió
+
+
+def test_cobrar_efectivo_pasa_pedido_a_cocina(cliente, usuario_prueba, pedido_aceptado_recojo, app):
+    """El botón 'Cobrar en efectivo' registra el pago total en efectivo y envía a cocina."""
+    pid = pedido_aceptado_recojo["pedido_id"]
+    cliente.post("/auth/login", data={"correo": "admin_test@quero.pe", "password": "clave123"})
+
+    try:
+        resp = cliente.post(f"/staff/pedido/{pid}/cobrar-efectivo", follow_redirects=True)
+        assert resp.status_code == 200
+
+        with app.app_context():
+            p_act = consultar_uno("SELECT estado FROM pedido WHERE pedido_id = %s", (pid,))
+            pago = consultar_uno("SELECT medio, monto FROM pago WHERE pedido_id = %s", (pid,))
+
+        assert p_act["estado"] == "en_preparacion"
+        assert pago["medio"] == "efectivo"
+    finally:
+        with app.app_context():
+            ejecutar("DELETE FROM pago WHERE pedido_id = %s", (pid,))
+
+
+def test_comando_limpiar_comprobantes_antiguos(app):
+    """El comando limpiar-comprobantes borra solo comprobantes de pedidos entregados/cancelados/rechazados antiguos."""
+    from app.dao.comprobante_dao import ComprobanteDAO
+    cdao = ComprobanteDAO()
+
+    with app.app_context():
+        # Pedido cerrado antiguo (hace 40 días)
+        p_antiguo = ejecutar_retornando(
+            "INSERT INTO pedido (tipo, canal, estado, creado_en) VALUES ('local', 'staff', 'entregado', now() - interval '40 days') RETURNING pedido_id"
+        )
+        pid_ant = p_antiguo["pedido_id"]
+
+        comp_ant = ejecutar_retornando(
+            """
+            INSERT INTO comprobante_pago (pedido_id, contenido, tipo_mime, bytes, subido_en)
+            VALUES (%s, %s, 'image/jpeg', 10, now() - interval '40 days')
+            RETURNING comprobante_id
+            """,
+            (pid_ant, b"bytes_antiguos")
+        )
+
+        # Pedido activo reciente (no debe borrarse)
+        p_reciente = ejecutar_retornando(
+            "INSERT INTO pedido (tipo, canal, estado) VALUES ('local', 'staff', 'en_preparacion') RETURNING pedido_id"
+        )
+        pid_rec = p_reciente["pedido_id"]
+        comp_rec = ejecutar_retornando(
+            "INSERT INTO comprobante_pago (pedido_id, contenido, tipo_mime, bytes) VALUES (%s, %s, 'image/jpeg', 10) RETURNING comprobante_id",
+            (pid_rec, b"bytes_recientes")
+        )
+
+        try:
+            eliminados = cdao.limpiar_antiguos(dias=30)
+            assert eliminados >= 1
+
+            # El antiguo se eliminó
+            assert cdao.obtener_por_id(comp_ant["comprobante_id"]) is None
+            # El reciente se conservó intacto
+            assert cdao.obtener_por_id(comp_rec["comprobante_id"]) is not None
+        finally:
+            ejecutar("DELETE FROM comprobante_pago WHERE pedido_id IN (%s, %s)", (pid_ant, pid_rec))
+            ejecutar("DELETE FROM pedido WHERE pedido_id IN (%s, %s)", (pid_ant, pid_rec), commit=True)
+

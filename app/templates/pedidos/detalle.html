@@ -35,10 +35,78 @@
                         puedes ajustar o quitar líneas ahora. Al aceptar, el monto queda fijo.
                     </div>
                 {% elif pedido.estado == 'aceptado' and not pedido.cobrado %}
-                    <div class="alert alert-primary py-2 small">
-                        <i class="bi bi-cash-coin me-1"></i> Aceptado y por cobrar: comprueba el pago real
-                        en Yape/Plin (o pide el efectivo) y luego registra el pago. Al quedar cobrado pasa solo a cocina.
-                    </div>
+                    {% set saldo = (pedido.total|float) - (pedido.pagado|float) %}
+                    {% if pedido.comprobante and pedido.comprobante.estado == 'pendiente' %}
+                        <!-- Bloque de comprobante recibido para verificación rápida (Fase 3.7) -->
+                        <div class="card border-warning mb-3 shadow-sm">
+                            <div class="card-header bg-warning-subtle fw-bold d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-receipt me-1"></i> Comprobante de pago recibido</span>
+                                <span class="badge bg-warning text-dark">Pendiente de verificación</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row align-items-center">
+                                    <div class="col-12 col-md-5 text-center mb-3 mb-md-0">
+                                        <a href="{{ url_for('pedidos.ver_comprobante', comprobante_id=pedido.comprobante.comprobante_id) }}" target="_blank">
+                                            <img src="{{ url_for('pedidos.ver_comprobante', comprobante_id=pedido.comprobante.comprobante_id) }}"
+                                                 class="img-fluid rounded border shadow-sm" style="max-height: 250px;" alt="Comprobante Yape">
+                                        </a>
+                                        <div class="small text-muted mt-1"><i class="bi bi-zoom-in"></i> Clic para ver en tamaño grande</div>
+                                    </div>
+                                    <div class="col-12 col-md-7">
+                                        <div class="alert alert-warning py-2 mb-2">
+                                            <strong>Abre tu Yape y confirma que llegó S/ {{ '%.2f'|format(saldo) }}</strong>
+                                        </div>
+                                        <ul class="list-unstyled small mb-3">
+                                            {% if config and config.yape_numero %}<li><strong>Número Yape:</strong> {{ config.yape_numero }}</li>{% endif %}
+                                            {% if config and config.yape_titular %}<li><strong>Titular:</strong> {{ config.yape_titular }}</li>{% endif %}
+                                            <li><strong>Total:</strong> S/ {{ '%.2f'|format(pedido.total|float) }}</li>
+                                            <li><strong>Saldo por cobrar:</strong> <span class="text-danger fw-bold">S/ {{ '%.2f'|format(saldo) }}</span></li>
+                                        </ul>
+
+                                        <!-- Botón de un solo clic -->
+                                        <form method="POST" action="{{ url_for('pedidos.confirmar_comprobante', pedido_id=pedido.pedido_id) }}" class="mb-2">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="comprobante_id" value="{{ pedido.comprobante.comprobante_id }}">
+                                            <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">
+                                                <i class="bi bi-check2-circle me-1"></i> Confirmar pago y enviar a cocina
+                                            </button>
+                                        </form>
+
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-outline-danger btn-sm flex-fill" data-bs-toggle="modal" data-bs-target="#modalRechazarComprobante">
+                                                <i class="bi bi-x-circle me-1"></i> Rechazar comprobante
+                                            </button>
+                                            <form method="POST" action="{{ url_for('pedidos.cobrar_efectivo', pedido_id=pedido.pedido_id) }}" onsubmit="return confirm('¿Confirmas el cobro total en EFECTIVO? Pasará a cocina.');" class="flex-fill">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                                                    <i class="bi bi-cash me-1"></i> Cobrar en efectivo
+                                                </button>
+                                            </form>
+                                        </div>
+                                        <div class="text-end mt-2">
+                                            <a href="#" class="small text-muted" data-bs-toggle="modal" data-bs-target="#modalPago">Otro medio o pago parcial</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-primary py-2 small">
+                            <i class="bi bi-cash-coin me-1"></i> Aceptado y por cobrar: comprueba el pago real
+                            en Yape/Plin (o pide el efectivo) y luego registra el pago. Al quedar cobrado pasa solo a cocina.
+                            <div class="mt-2 d-flex gap-2 flex-wrap">
+                                <form method="POST" action="{{ url_for('pedidos.cobrar_efectivo', pedido_id=pedido.pedido_id) }}" onsubmit="return confirm('¿Confirmas el cobro total en EFECTIVO? Pasará a cocina.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="bi bi-cash me-1"></i> Cobrar en efectivo
+                                    </button>
+                                </form>
+                                <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalPago">
+                                    <i class="bi bi-cash-coin me-1"></i> Registrar pago
+                                </button>
+                            </div>
+                        </div>
+                    {% endif %}
                 {% endif %}
 
                 {% if pedido.actividad_24h %}
@@ -212,6 +280,32 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
                 <button type="button" class="btn btn-primary fw-bold" onclick="registrarPago()">Confirmar pago</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Rechazar Comprobante (Fase 3.7) -->
+<div class="modal fade" id="modalRechazarComprobante" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-x-circle me-1"></i> Rechazar comprobante</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            {% if pedido.comprobante %}
+            <form method="POST" action="{{ url_for('pedidos.rechazar_comprobante', comprobante_id=pedido.comprobante.comprobante_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="pedido_id" value="{{ pedido.pedido_id }}">
+                <div class="modal-body">
+                    <label class="form-label small fw-semibold">Motivo del rechazo (se mostrará al cliente para que reintente):</label>
+                    <textarea name="motivo" class="form-control" rows="3" placeholder="Ej. El monto no coincide con el saldo, captura ilegible, no figura en la cuenta..." required></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger btn-sm">Confirmar rechazo</button>
+                </div>
+            </form>
+            {% endif %}
         </div>
     </div>
 </div>

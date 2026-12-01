@@ -48,6 +48,9 @@ class Config:
     LOGIN_VENTANA_MIN = 10
     LOGIN_BLOQUEO_MIN = 10
 
+    # Límite máximo de carga de archivos (5 MB) - Fase 3.7
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+
     # Servidor SMTP (para notificaciones en proyecto final)
     SMTP_HOST = os.getenv("SMTP_HOST")
     SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
