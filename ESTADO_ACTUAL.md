@@ -1,18 +1,35 @@
-# ESTADO ACTUAL – léelo primero (actualizado el 26/11/2026)
+# ESTADO ACTUAL – léelo primero (actualizado el 01/12/2026)
 
 Archivo para el equipo y el agente. Si algo contradice a otro documento del repo, manda este archivo y luego `AGENTS.md`.
+**La entrega del proyecto final es el 02/12/2026.** Hasta entonces manda la sección 2 (prioridades) de este archivo.
 
-## 1. Dónde estamos
-- Hechas: Fases 0, 1, 1.1, 2, 3, **3.1** (buscador y mesa), **3.2** (tiempo en mesa por grupo), **3.0** (higiene Git), **Despliegue D** (Neon y Render en vivo), **Fases S1 + S2 de Seguridad (Semana 14)** (sesión revocable, fuerza bruta, redirect seguro, cabeceras, UUID), **Fase 3.R (Capa DAO y desacoplamiento)** (100% del SQL en `app/dao/`), **Fase 3.3 (Horas pasadas y vencimiento automático)**, **Fase 3.4 (Identidad visual del cliente)**, **Fase 3.5 (Carta y pedido en celular)** y **Fase 3.6 (Cocina: imprimir y recojo primero)**: pedidos de recojo primero en 'en cocina' y 'listos' (DAO y servicio), etiquetas visibles 'PARA LLEVAR' y 'LOCAL', botón 'Imprimir ticket' en tarjetas de cocina, casilla de autoimpresión con advertencia y memoria en `sessionStorage` para evitar duplicados. **116 pruebas en verde**.
-- Siguiente paso: **Fase 3.7** (Pago con comprobante). El detalle y los prompts están en `PROMPTS_POR_FASE.md`.
+## 1. Dónde estamos (verificado contra `git` y el código)
+- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1 y S2 (116 pruebas en verde al cierre de la 3.6)
+  más tres commits `apoyo` posteriores (arreglos en `reservar.html`, `pedir.html` y `base_cliente.html`: cambio de fecha por GET, horas sin segundos, `esc()` en el carrito).
+- **Fase 3.7 (pago con comprobante) = EN CURSO en la rama `fase-3-7`, NO desplegada.** Tiene ya: `servicios/archivos.py` (Pillow), `dao/comprobante_dao.py`, rutas de subida y de vista, botones del detalle
+  ("Confirmar pago y enviar a cocina", "Cobrar en efectivo", "Rechazar comprobante"), comando `limpiar-comprobantes`, migración `007_comprobante_pago.sql` y 7 pruebas en `tests/test_fase3_7.py`.
+  Su último commit dice "avance todavía no completado": hay que correr la suite, cerrar lo que falte (ver Fase 3.7 en `PROMPTS_POR_FASE.md`) e integrarla.
+  **Ojo:** la rama NO tiene los 3 commits `apoyo` de `main`; hay que traer `main` a la rama antes de integrar.
+- **Fase 4 (instalable, impresión de prueba, demo, README) NO está hecha**, aunque el README diga "PWA": no existen `manifest.webmanifest`, service worker, `/staff/imprimir/prueba` ni `manage.py cargar-demo`.
+  El README debe corregirse para no afirmar lo que el código no demuestra (AGENTS.md 14.9).
+- Después de cada fase se debe aplicar la migración nueva en **Neon** (la base de producción) antes de desplegar; si no, la página falla en producción aunque las pruebas locales pasen.
 
-## 2. Problemas detectados (verificados)
-1. [RESUELTO en 3.0] `.venv/` ya no está versionado en Git (se eliminó del índice con `git rm -r --cached .venv`). `.env` no está en el historial (revisado).
-2. [RESUELTO en 3.R] `DEFENSA_RUBRICA.md` y `GUION_EXPOSICION.md` actualizados: ahora sí existe la capa DAO por entidad en `app/dao/` y pruebas unitarias con fakes en `tests/unidad/` (sin BD).
-3. [RESUELTO] `ahora_local()` y `hoy()` usan `ZoneInfo("America/Lima")` con el paquete `tzdata`. Funciona idéntico en Windows local y servidores en la nube.
-4. [RESUELTO en 3.3] Se valida que la hora reservada no haya pasado hoy (horas pasadas deshabilitadas y validadas con `anticipacion_min_min` en web y staff).
-5. [RESUELTO en 3.R] Cero SQL dentro de rutas: `app/auth/routes.py` y `app/publico/routes.py` usan servicios y DAOs. Cero SQL dentro de servicios.
-6. [RESUELTO en 3.3] El vencimiento automático de reservas (`liberar_reservas_vencidas`) cierra pendientes vencidas como rechazadas y confirmadas como no_llego de forma perezosa e idempotente.
+## 2. Prioridades hasta la entrega (decisión del 01/12/2026)
+**Decisión de alcance:** esta entrega se presenta como proyecto final **SIN WhatsApp automático, SIN correo automático y SIN impresión automática desde el servidor**.
+Esos tres puntos quedan documentados como **trabajo futuro** y no se mencionan como funciones entregadas (ver sección 6).
+
+| Prioridad | Fase | Qué | Estado |
+|---|---|---|---|
+| 1 (obligatoria) | 3.7 | Terminar pago con comprobante, probar e integrar a `main` | En curso |
+| 2 (obligatoria) | 3.8 | Correcciones verificadas (ver `FALLOS_VERIFICADOS.md`) | Pendiente |
+| 3 (obligatoria) | 3.9 | Máximo de personas por reserva web, rechazar sin motivo obligatorio, "Rechazar todas", fecha y hora resaltadas | Pendiente |
+| 4 (si hay tiempo) | 3.10 | Contador de gente SIN reserva (aforo en sala) | Pendiente |
+| 5 (si hay tiempo) | 3.11 | Interfaz más simple y gestos en celular (deslizar, mantener presionado) | Pendiente |
+| 6 (solo si sobra) | 3.12 | Días de atención: activar/desactivar días en vista semanal | Pendiente |
+| 7 (obligatoria) | 4 recortada | `manifest` + íconos, `/staff/imprimir/prueba`, `cargar-demo`, README real, manuales y video | Pendiente |
+
+Regla: **no se empieza una fase sin haber probado e integrado la anterior**. Si el tiempo se acaba, se corta por abajo (3.12, 3.11, 3.10) y se entrega con lo que esté estable en `main`.
+Siempre debe quedar un `main` que funcione: nunca integrar una fase con pruebas en rojo el día de la entrega.
 
 ## 3. Decisiones ya tomadas
 - Franja de 30 min. Tiempo en mesa: 1 a 3 personas 30 min, 4 a 7 personas 60 min, 8 o más 90 min (editables en Configuración).
@@ -20,44 +37,36 @@ Archivo para el equipo y el agente. Si algo contradice a otro documento del repo
 - Imágenes (comprobantes y fotos de platos) se guardan en la base de datos, no en disco. Los comprobantes se borran a los 30 días.
 - El comprobante de pago es solo apoyo: el staff verifica en su Yape real y confirma con un botón.
 - El atajo "local directo a entregado" quedó descartado por ahora.
-- WhatsApp: se usan enlaces `wa.me` (costo cero). La API oficial cuesta por mensaje (ver `WHATSAPP_COSTOS.md`) y queda para el proyecto final.
-- El cliente ve una interfaz de restaurante; el staff, una sobria. Las páginas públicas nunca muestran el menú de staff.
-- Datos reales del local (Fase 3.4): WhatsApp 996908138, Av. Inca Garcilaso de la Vega 54 (Villa María del Triunfo), Google Maps `https://maps.app.goo.gl/rATMHp75PEziVzCQ8`, Facebook `GastrobarPiqueosTragos` e Instagram `quero_gastrobar`. Paleta tomada del logo: rojo `#c8382b`, naranja `#e08a2e`, amarillo `#f2b233`, crema `#faf7f2`, tinta `#1e1b18`.
-- Eslogan provisional (hasta que la dueña defina el definitivo): "El sabor del mar y lo criollo, en un solo lugar." Es editable en Administración > Configuración.
+- **Sin cuenta de cliente.** Teléfono obligatorio y correo opcional. La protección contra datos falsos es que nada entra a cocina ni capacidad sin una acción del staff.
+- **Nuevo (01/12/2026): máximo de personas por reserva web = 15 por defecto** (editable en Configuración). Para grupos mayores el cliente contacta por WhatsApp (enlace `wa.me`, sin API) o llama.
+- **Nuevo (01/12/2026): rechazar una reserva o un pedido NO exige escribir un motivo.** El motivo es opcional.
+- **Nuevo (01/12/2026): "Rechazar todas"** las solicitudes pendientes de un solo paso, con confirmación que muestra cuántas son.
+- **Nuevo (01/12/2026): contador de gente sin reserva** (grupos que llegan sin reservar y ocupan mesa en la hora actual). Reemplaza la mala práctica de crear reservas falsas para contar aforo.
+- Impresión en tiquetera en esta entrega: **niveles 1 y 2** (botón Imprimir y `--kiosk-printing`, ver `GUIA_IMPRESION.md`). Funciona igual para pedidos y reservas aceptados desde la web. La impresión automática desde el servidor es trabajo futuro.
+- Datos reales del local: WhatsApp 996908138, Av. Inca Garcilaso de la Vega 54 (Villa María del Triunfo), Google Maps `https://maps.app.goo.gl/rATMHp75PEziVzCQ8`, Facebook `GastrobarPiqueosTragos` e Instagram `quero_gastrobar`. Paleta: rojo `#c8382b`, naranja `#e08a2e`, amarillo `#f2b233`, crema `#faf7f2`, tinta `#1e1b18`.
+- Eslogan provisional (editable en Administración > Configuración): "El sabor del mar y lo criollo, en un solo lugar."
 
-## 4. Orden de trabajo
-| Fase | Qué | Depende de | Estado |
-|---|---|---|---|
-| 3.0 | Higiene de Git e integración a `main` | – | Completado en `main` |
-| D | Despliegue en Neon y Render | 3.0 | Desplegado y verificado |
-| S1-S2 | Seguridad OWASP (login, sesión revocable, cabeceras, UUID) | D | Completado (62 tests en verde) |
-| 3.R | Capa DAO real y arranque del TDD | 3.0 | Completado (65 tests en verde) |
-| 3.3 | Horas pasadas no reservables y vencimiento automático | 3.R | Completado (75 tests en verde) |
-| 3.4 | Identidad visual del cliente | 3.3 | Completado (101 tests en verde) |
-| 3.5 | Carta y pedido en celular (categorías, desplegables, carrito) | 3.4 | Completado (110 tests en verde) |
-| 3.6 | Cocina: imprimir y recojo primero | 3.5 | Completado (116 tests en verde) |
-| 3.7 | Pago con comprobante | 3.6 | Siguiente |
-| 3.8 | WhatsApp sin costo (mensajes y botones) | 3.7 | Pendiente |
-| 3.9 | Imágenes de platos (opcional) | 3.7 | Pendiente |
-
-La numeración de `FASE_3_1_CAMBIOS.md` queda **reemplazada** por esta.
-
-## 5. Cómo se trabaja (resumen de `AGENTS.md` sección 14)
-1. Plan primero, aprobación después.
+## 4. Cómo se trabaja (resumen de `AGENTS.md` sección 14)
+1. Plan primero, aprobación después (en la entrega, el plan debe ser corto: máximo 15 líneas).
 2. TDD: prueba en rojo (commit `test:`) → código mínimo en verde (`feat:` o `fix:`) → refactor. Mostrar la salida roja y la verde.
-3. Una rama por fase; al terminar, integrar a `main`. Nunca versionar `.venv/`, `.env`, `__pycache__/` ni `.vscode/`.
-4. Cambios de base de datos: scripts repetibles y numerados en `migraciones/` (la 001 ya existe; las fases 3.3 a 3.9 usan de la 002 a la 006) y el mismo resultado en `schema.sql` cuando el prompt lo autorice.
+3. Una rama por fase; al terminar con todo en verde, integrar a `main`. Nunca versionar `.venv/`, `.env`, `__pycache__/` ni `.vscode/`.
+4. Cambios de base de datos: scripts repetibles y numerados en `migraciones/` (existen 001 a 006; la 3.7 usa la **007**, la 3.9 la **008**, la 3.10 la **009** y la 3.12 la **010**) y el mismo resultado en `schema.sql`. Aplicar la migración en Neon antes de desplegar.
 5. Probar en el navegador y reportar. Los documentos de defensa solo afirman lo que el código y `git log` demuestran.
+6. Saltos de línea: el repo muestra cientos de archivos "modificados" por CRLF/LF. Agregar el `.gitattributes` incluido en este paquete y hacer `git add --renormalize .` en un commit aparte (`chore:`) antes de seguir.
 
-## 6. Pendiente de decidir (Jeremy)
-- [RESUELTO] Logo real guardado como `app/static/img/logo.png` (el original también quedó en `app/static/img/Quero_Gastrobar_logo.jpg`). Optimizarlo (pesa ~299 KB y tiene fondo blanco) queda como mejora opcional.
-- [RESUELTO] Tipografía: **Opción B · Clásica elegante** (`Playfair Display` + `Source Sans 3`). Las opciones A y C están documentadas en `GUIA_TIPOGRAFIA_CLIENTE.md` con la vista previa `docs/preview_tipografias.html`.
-- Confirmar con la dueña si el acceso a la **carta pública** (`/carta`) debe seguir existiendo: en la Fase 3.5 se quitó de los accesos del inicio y del menú (hoy solo se llega por URL directa) porque todo se elige dentro de `/pedir`.
-- Si el margen mínimo de anticipación para reservar por la web es 30 min (valor por defecto editable) o 0.
-- Confirmar con la dueña el vencimiento automático (pendientes vencidas → rechazadas; confirmadas sin "Llegó" → no llegó automático): puede inflar las estadísticas de "no llegó" si el staff olvida marcar la llegada.
-- Dónde se publica definitivamente (hoy: Render + Neon) y si se usa un dominio propio.
-- Si hay fotos reales de los platos (decide si se hace la 3.9).
-- [RESUELTO] El prototipo Node/Express antiguo se movió a `_prototipo_antiguo/` (con su README) y se conserva en el historial de Git.
+## 5. Pendiente de decidir (equipo / dueña)
+- Confirmar con la dueña si la **carta pública** (`/carta`) debe seguir existiendo: hoy solo se llega por URL directa.
+- Confirmar el vencimiento automático (pendientes vencidas → rechazadas; confirmadas sin "Llegó" → no llegó): puede inflar las estadísticas de "no llegó".
+- Dominio propio y plan de hosting definitivo (el plan gratuito de Render "duerme": la primera visita puede tardar o dar 503; abrir la página unos minutos antes de la demostración).
+- Qué significa exactamente "no permitir reservar el día anterior" cuando un día está cerrado (Fase 3.12): se asume que **sí** se puede reservar el domingo para el martes si el lunes está cerrado; lo que se bloquea es reservar y pedir PARA el lunes.
+
+## 6. Fuera de la entrega (trabajo futuro; no implementar ahora)
+- WhatsApp: mensajes automáticos, botón "Avisar por WhatsApp" con textos redactados, API oficial, aceptar/rechazar por WhatsApp, recibir reservas por WhatsApp (antiguas Fases 3.8, 5A y 5C). Costos y límites en `WHATSAPP_COSTOS.md`.
+- Correo automático al cliente con los datos de su pedido o reserva (SMTP) y tabla `notificacion`.
+- Impresión automática desde el servidor con agente local (antigua Fase 5B).
+- Verificación del contacto con código por correo (para confirmar que el correo o teléfono es del cliente).
+- Inicio de sesión del staff con huella, rostro o patrón del dispositivo (passkeys / WebAuthn; requiere HTTPS, una tabla nueva y pruebas en dispositivos reales).
+- Imágenes de platos (antigua Fase 3.9), app móvil nativa (descartada).
 
 ## 7. No hacer
 Usar la API de WhatsApp, agregar ORM o frameworks de JavaScript, volver a escribir SQL dentro de servicios o rutas, tocar fases cerradas sin pedirlo, ni inventar datos del local.

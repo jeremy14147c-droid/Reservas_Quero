@@ -2,6 +2,7 @@
 
 > Colocar este archivo en la RAÍZ del repositorio. El agente debe leerlo y respetarlo en cada tarea.
 > La fuente de verdad del modelo de datos es `schema.sql` (en la raíz).
+> **ENTREGA 02/12/2026:** el proyecto final se entrega SIN WhatsApp automático, SIN correo automático y SIN impresión automática desde el servidor (trabajo futuro; ver `ESTADO_ACTUAL.md` sección 6). Lo desplegado es la rama `main`; la Fase 3.7 vive en `fase-3-7` hasta integrarse.
 > **Lee primero `ESTADO_ACTUAL.md`**: dice qué fases están hechas, cuál sigue y en qué orden. Si algo de ese archivo contradice otro texto del repo, manda `ESTADO_ACTUAL.md` y luego este archivo.
 
 ## 1. Qué estamos construyendo
@@ -19,8 +20,8 @@ Los tres roles usan la misma web desde cualquier dispositivo con navegador:
 
 **Etapas:**
 1. **Primer avance (1 semana):** Fases 0 a 4 de `PROMPTS_POR_FASE.md`.
-2. **Proyecto final:** el mismo sistema + notificaciones (correo y WhatsApp en un toque), impresión automática en la tiquetera y,
-   opcional, recepción de reservas por WhatsApp.
+2. **Proyecto final (entrega del 02/12/2026):** el mismo sistema, Fases 3.7 a 3.12 y cierre (Fase 4 recortada), más manual de usuario, manual técnico y video.
+   **Trabajo futuro (NO va en la entrega):** notificaciones por correo y WhatsApp, impresión automática en la tiquetera mediante agente local y recepción de reservas por WhatsApp.
 
 ## 2. Principios no negociables
 1. **El staff decide.** Ninguna reserva ni pedido remoto reduce capacidad, entra a cocina ni cambia de
@@ -108,7 +109,7 @@ quero/
 
 ## 7. Reglas de negocio – Reservas
 - Estados: `pendiente` → `confirmada` | `rechazada` | `cancelada`; `confirmada` → `llego` | `no_llego` | `cancelada`.
-  Los estados finales no cambian.
+  Los estados finales no cambian. Rechazar una reserva NO exige motivo (opcional) y hay "Rechazar todas" para las pendientes del día (solo pendientes, una confirmación con el conteo).
 - Reserva pedida por la web nace `pendiente` (NO cuenta para la capacidad). Reserva creada por el staff nace `confirmada`.
 - Capacidad: cuentan solo `confirmada` y `llego`. **Cada reserva ocupa mesa un tiempo que depende de su tamaño**:
   de 1 a 3 personas `duracion_1_3_min` (30), de 4 a 7 `duracion_4_7_min` (60), de 8 en adelante `duracion_8_mas_min` (90),
@@ -128,7 +129,7 @@ quero/
 - **Tolerancia:** si una reserva sigue `confirmada` pasada `hora + tolerancia_min`, resaltarla en rojo. Es solo una alerta: no cambia su estado sola ni impide ninguna acción.
   El staff decide, desde esa misma tarjeta: **liberar** (marcar `no_llego`, que libera el cupo) o **cambiar la hora** si el cliente avisa que quiere otra.
   `no_llego` es final: si el cliente aparece después, el staff crea una reserva nueva (el índice único ignora las `no_llego`).
-- Validaciones públicas: fecha entre hoy y hoy + `dias_max_anticipacion`; hora dentro del horario; personas ≥ 1 y ≤ aforo;
+- Validaciones públicas: fecha entre hoy y hoy + `dias_max_anticipacion`; hora dentro del horario; personas ≥ 1 y ≤ `config_local.max_personas_reserva` (15 por defecto, editable; el staff no tiene tope; para grupos mayores el cliente ve el contacto del local por WhatsApp `wa.me` o teléfono);
   teléfono de 9 dígitos que empiece en 9 (obligatorio); correo opcional; consentimiento de datos obligatorio.
   **No se pide documento de identidad (DNI, CE ni pasaporte):** es un dato personal sin uso en el MVP.
 - **Identidad del cliente:** el teléfono es la llave (única). El correo NO es único; nunca fusionar fichas de clientes automáticamente. Sin cuenta, sin contraseña, sin login de cliente.
@@ -163,7 +164,7 @@ quero/
   `en_preparacion` → `listo` | `cancelado`; `listo` → `entregado`. Centralizar las transiciones en UNA función
   (`transicion_pedido`) que rechace las inválidas y llene `aceptado_en`, `preparacion_en`, `listo_en`, `entregado_en`.
 - **Pedido `recojo`:** el staff revisa disponibilidad ANTES de cobrar. Puede quitar o ajustar líneas mientras está `pendiente`.
-  Al aceptar, el monto queda fijo (el detalle ya no se edita). Rechazar exige `motivo_rechazo`.
+  Al aceptar, el monto queda fijo (el detalle ya no se edita). Rechazar NO exige motivo: `motivo_rechazo` es opcional (decisión del 01/12/2026). Existe "Rechazar todas" para las solicitudes pendientes (confirmación única con el conteo).
 - **Pago:** se registra en la tabla `pago` (monto, medio, referencia). Lo confirma SIEMPRE el staff, mirando el Yape/Plin real.
   El cliente puede adjuntar una captura de su pago como APOYO (tabla `comprobante_pago`), pero la captura nunca aprueba el pago ni
   mueve el pedido sola: puede estar editada. El staff abre su Yape, comprueba que llegó el monto exacto y recién ahí confirma.
@@ -189,6 +190,8 @@ quero/
   activa la impresión automática (el de cocina o el de caja), para no imprimir duplicados; mostrar esa advertencia junto a la casilla.
 
 ## 9. Contacto (MVP) y notificaciones (proyecto final)
+> **DECISIÓN 01/12/2026: en la entrega del 02/12/2026 NO se implementa el botón "Avisar por WhatsApp", `servicios/mensajes.py`, correo automático ni la API de WhatsApp** (antigua Fase 3.8 y Fase 5A: ahora "trabajo futuro").
+> Lo único vigente de WhatsApp son enlaces `wa.me` simples (menú ⋮ del staff, botón flotante del cliente y contacto para grupos grandes). Lo que sigue abajo describe la etapa futura.
 > **Ahora se implementa (sin API y sin costo):** el menú ⋮ de contacto (`wa.me`, `tel:`, `mailto:`), las alertas dentro del panel (sección 11) y, desde la Fase 3.8,
 > el botón **"Avisar por WhatsApp"** tras cada acción del staff (abre WhatsApp con un mensaje ya redactado, amable y con emojis) y el botón del cliente
 > **"Enviar por WhatsApp al local"**. Todos los textos salen de `servicios/mensajes.py` (funciones puras, probadas con TDD).
@@ -255,6 +258,8 @@ Subidas de archivos: máximo 5 MB; aceptar solo imágenes JPEG, PNG o WebP verif
 reconvertirlas y quitarles los metadatos; guardarlas en la base de datos (columna BYTEA), nunca en el disco ni en `static/`; los comprobantes solo los puede ver el staff y se borran pasados 30 días del cierre del pedido.
 
 ## 13. Fuera de alcance del MVP (no implementar)
+> Aclaración 01/12/2026: el **contador de gente sin reserva** (Fase 3.10, personas que llegan sin reservar y ocupan mesa ahora) SÍ está permitido; lo excluido es la *lista de espera walk-in por QR*.
+> Los **días cerrados** (Fase 3.12) también están permitidos. Siguen fuera: WhatsApp (API y mensajes automáticos), correo automático, impresión automática desde el servidor y passkeys.
 Ingresos y egresos, trabajadores y sueldos, delivery, reportes, lista de espera walk-in por QR, tabla de mesas físicas,
 bitácora, pagos automáticos con Yape/Plin, notificaciones automáticas (correo, WhatsApp por API, push), verificación del contacto por código (SMS o correo), impresión automática desde el servidor,
 recepción de reservas por WhatsApp, modo sin conexión, cuentas de cliente y app móvil (descartada).
@@ -273,3 +278,5 @@ recepción de reservas por WhatsApp, modo sin conexión, cuentas de cliente y ap
    (Pull Request en GitHub o merge con mensaje claro). Nunca versionar `.venv/`, `.env`, `__pycache__/` ni `.vscode/`.
 9. **Honestidad en los documentos de defensa** (`DEFENSA_RUBRICA.md`, `GUION_EXPOSICION.md`, `GUIA_ENTENDER_EL_PROYECTO.md`): solo se afirma lo que el código y `git log` pueden demostrar.
    Al terminar cada fase, revisa que esos documentos sigan siendo ciertos (conteo de pruebas, carpetas, líneas citadas).
+10. **Migraciones numeradas:** 001 a 006 existen; 007 = comprobante (3.7), 008 = máx. personas (3.9), 009 = sin reserva (3.10), 010 = días cerrados (3.12). Toda migración se aplica también en Neon antes de desplegar.
+11. **Saltos de línea:** el repo tiene un `.gitattributes`; no hacer commits que solo cambien CRLF/LF.
