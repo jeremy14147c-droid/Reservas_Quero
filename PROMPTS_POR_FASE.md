@@ -8,10 +8,10 @@
 5. Si el agente propone cambiar el esquema o agregar paquetes, no lo aceptes sin discutirlo en el equipo.
 
 ## Alcance
-- **Plan vigente de las fases 3.x (desde el 03/11/2026): sección "Fases 3.x" más abajo, después de la Fase 3.** El estado y el orden están en `ESTADO_ACTUAL.md`.
+- **Plan vigente de las fases 3.x (actualizado el 01/12/2026): sección "Fases 3.x" más abajo, después de la Fase 3.** El estado y el orden están en `ESTADO_ACTUAL.md`.
 - **Sistema solo web** (adaptable a celular y computador, instalable como PWA). No hay app móvil.
 - **Primer avance (1 semana):** Fases 0 a 4.
-- **Proyecto final:** Fases 5A, 5B y 5C (notificaciones, impresión automática y reservas por WhatsApp). Son borradores: se revisan cuando llegue el momento.
+- **Entrega del proyecto final (02/12/2026):** Fases 3.7 a 3.12 y Fase 4 recortada, según prioridad. Las Fases 5A, 5B, 5C y los mensajes de WhatsApp quedan **fuera de la entrega** (sección final de este archivo).
 
 Calendario sugerido del avance: Fase 0 día 1 · Fase 1 día 2 · Fase 2 días 3–4 · Fase 3 días 5–6 · Fase 4 día 7.
 
@@ -190,26 +190,25 @@ Presenta el plan antes de programar.
 
 ---
 
-## Fases 3.x – Plan vigente (actualizado el 03/11/2026)
+## Fases 3.x – Plan vigente (actualizado el 01/12/2026)
 
-**Estado:** 3.1 y 3.2 están HECHAS (52 pruebas en verde). Sigue la 3.0. Las fases se hacen en este orden, una rama por fase (AGENTS.md 14.8):
+**Estado:** las fases 3.0 a 3.6 están HECHAS e integradas en `main` (lo desplegado). La **3.7 está en curso en la rama `fase-3-7`**. La entrega del proyecto final es el **02/12/2026**.
+Las fases se hacen en este orden, una rama por fase (AGENTS.md 14.8). **Si el tiempo se acaba, se corta por abajo** y se entrega lo que esté estable en `main`.
 
-| Fase | Qué | Estado |
-|---|---|---|
-| 3.1 | Buscador de platos, mesa sin texto repetido | Hecha |
-| 3.2 | Tiempo en mesa por tamaño de grupo (30/60/90) y pizarra clara | Hecha |
-| **3.0** | Higiene de Git (`.venv` versionado, integrar a `main`) | **Siguiente** |
-| 3.R | Capa DAO real + arranque del TDD | Pendiente |
-| 3.3 | Horas pasadas no reservables y vencimiento automático | Pendiente |
-| 3.4 | Identidad visual del cliente (logo, fuentes, WhatsApp, Maps) | Pendiente |
-| 3.5 | Carta y pedido en celular (categorías, desplegables, carrito) | Pendiente |
-| 3.6 | Cocina: imprimir, recojo primero | Pendiente |
-| 3.7 | Pago con comprobante del cliente y un solo botón | Pendiente |
-| 3.8 | WhatsApp sin costo: mensajes listos y botones | Pendiente |
-| 3.9 | Imágenes de platos (opcional, solo si hay fotos) | Opcional |
+| Prioridad | Fase | Qué | Estado |
+|---|---|---|---|
+| Hecha | 3.0 a 3.6 | Git, DAO, horas pasadas, identidad visual, carta en celular, cocina | Hechas |
+| 1 | **3.7** | Pago con comprobante del cliente y un solo botón | **En curso (rama `fase-3-7`)** |
+| 2 | 3.8 | Correcciones verificadas (`FALLOS_VERIFICADOS.md`) | Pendiente |
+| 3 | 3.9 | Máx. personas por reserva, rechazo sin motivo obligatorio, "Rechazar todas", fecha y hora resaltadas | Pendiente |
+| 4 | 3.10 | Contador de gente sin reserva (aforo en sala) | Pendiente (si hay tiempo) |
+| 5 | 3.11 | Interfaz más simple y gestos en celular | Pendiente (si hay tiempo) |
+| 6 | 3.12 | Días de atención (activar/desactivar días, vista semanal) | Pendiente (solo si sobra) |
+| 7 | 4 | Cierre recortado: manifest, prueba de impresión, demo, README | Pendiente |
+| – | WhatsApp, correo automático, impresión automática, passkeys, imágenes de platos | **FUERA DE LA ENTREGA** (sección final de este archivo) | Trabajo futuro |
 
-> Esta numeración **reemplaza** la de `FASE_3_1_CAMBIOS.md` (que queda como documento histórico).
-> Todas las fases siguen AGENTS.md sección 14: plan primero, TDD (prueba en rojo → verde → refactor), commits con prefijo, probar en el navegador y reportar.
+> Todas las fases siguen AGENTS.md sección 14: plan primero (corto), TDD (prueba en rojo → verde → refactor), commits con prefijo, probar en el navegador y reportar.
+> La numeración de `FASE_3_1_CAMBIOS.md` queda como histórica. Cada migración nueva se aplica también en **Neon** antes de desplegar.
 
 ### Fase 3.0 – Higiene de Git (sin tocar el código de la app)
 ```
@@ -366,46 +365,163 @@ Criterio de terminado: con un recojo y dos locales en cocina, el recojo aparece 
 Prueba en el navegador y reporta. Presenta el plan antes de programar.
 ```
 
-### Fase 3.7 – Pago con comprobante del cliente y un solo botón
+### Fase 3.7 – Pago con comprobante del cliente y un solo botón (EN CURSO en la rama `fase-3-7`)
 ```
-Contexto: AGENTS.md (secciones 4b, 8, 12 y 14, ya actualizadas) y el código actual. Esta es la Fase 3.7. Trabaja con TDD (AGENTS.md 14.7) y con la capa DAO (ComprobanteDAO en app/dao/; los servicios y las rutas no escriben SQL).
+Contexto: AGENTS.md (secciones 4b, 8, 12 y 14), ESTADO_ACTUAL.md y el código de la rama fase-3-7. Esta es la Fase 3.7 y YA TIENE AVANCE: no la reescribas desde cero.
+Trabaja con TDD (AGENTS.md 14.7) y con la capa DAO (ComprobanteDAO en app/dao/; los servicios y las rutas no escriben SQL).
 
 Objetivo: el cliente adjunta una captura de su pago; el staff la ve, verifica en su Yape real que llegó el monto exacto y con UN botón el pedido pasa a cocina.
 La captura es solo apoyo: nunca aprueba el pago ni mueve el pedido por sí sola.
 
-Haz:
-1. Crea migraciones/005_comprobante_pago.sql (repetible) y actualiza schema.sql (esta fase lo autoriza). Tabla comprobante_pago:
-   comprobante_id INT identity PK; pedido_id INT NOT NULL FK; contenido BYTEA NOT NULL (la imagen ya reducida, nunca el archivo original); tipo_mime VARCHAR(20) NOT NULL;
-   bytes INT NOT NULL; estado VARCHAR(10) NOT NULL DEFAULT 'pendiente' CHECK IN ('pendiente','aprobado','rechazado'); motivo_rechazo VARCHAR(200) NULL;
-   subido_en TIMESTAMPTZ NOT NULL DEFAULT now(); revisado_por INT NULL FK personal; revisado_en TIMESTAMPTZ NULL. Índice por pedido_id.
-2. app/servicios/archivos.py (nuevo, reutilizable): recibe el archivo subido, valida tamaño (máx 5 MB), verifica con Pillow que es una imagen real JPEG, PNG o WebP
-   (no confiar en extensión ni en el tipo declarado), la reconvierte a JPEG con lado máximo 1200 px, calidad cercana a 70 y SIN metadatos (EXIF/GPS), y devuelve los bytes y los datos para guardarlos en la base (NO en el disco). Configura MAX_CONTENT_LENGTH en config.py y maneja el error 413 con mensaje claro.
-2b. Retención: agrega el comando de manage.py `limpiar-comprobantes [--dias 30]`, que borra los comprobantes de pedidos ya entregados, rechazados o cancelados con más de N días.
-   Todas las consultas de listas y colas deben EXCLUIR la columna contenido (nunca SELECT *).
-3. Cliente, en /pedido/<token>, cuando el pedido está aceptado y por cobrar: junto a las instrucciones de Yape, un formulario "Adjuntar comprobante" (input de imagen, permite cámara en celular, con CSRF y honeypot).
-   Ruta POST /pedido/<token>/comprobante. Máximo 3 comprobantes pendientes por pedido. Muestra el estado del último: "Recibido, el local lo está verificando" o "Rechazado: <motivo>" (permite subir otro).
-   Un token solo puede subir a su propio pedido. La página sigue refrescándose sola.
-4. Staff:
-   - Ruta GET /staff/comprobante/<id> con @requiere_rol("admin","empleado") que lee la imagen de la base y la entrega (nunca desde static/ ni del disco). Cabeceras para que no se cachee en proxys públicos.
-   - Cola, columna "Por cobrar": insignia "Comprobante recibido" en las tarjetas que lo tengan, y esas tarjetas primero dentro de la columna. El botón de la tarjeta dice "Revisar pago".
-   - Detalle del pedido: muestra la imagen grande, el total, el número/titular de Yape y el texto "Abre tu Yape y confirma que llegó S/ <saldo>". Botones:
-       a) "Confirmar pago y enviar a cocina": UN clic, sin ventana emergente y sin escribir nada. Registra el pago por el saldo completo con medio 'yape', marca el comprobante como aprobado
-          (revisado_por y revisado_en) y el pedido pasa a en_preparacion (reusa registrar_pago; no dupliques la lógica).
-       b) "Cobrar en efectivo": con una confirmación simple, registra el saldo completo con medio 'efectivo' y pasa a cocina.
-       c) "Rechazar comprobante": pide motivo, marca el comprobante rechazado; el pedido sigue aceptado y el cliente puede subir otro.
-       d) Enlace pequeño "Otro medio o pago parcial" que abre el modal actual (no lo elimines: conserva esa función). El campo "referencia" sale del flujo normal.
-5. API /api/v1/pedidos/cola: agrega (solo agregar) el campo tiene_comprobante por pedido.
-6. Un pedido nunca pasa a cocina sin pago registrado por el staff (regla actual intacta). No pagar de más.
-7. Pruebas con pytest: subida válida; archivo que no es imagen (aunque se llame .jpg) rechazado; archivo mayor a 5 MB rechazado; un token no puede subir al pedido de otro;
-   /staff/comprobante/<id> exige sesión de staff; "Confirmar pago y enviar a cocina" registra el saldo y deja el pedido en en_preparacion; rechazar permite subir otro; no se puede pagar de más;
-   los metadatos EXIF no sobreviven al guardado; limpiar-comprobantes borra solo comprobantes antiguos de pedidos cerrados.
+PASO 0 (solo lectura, antes de programar): revisa `git log main..fase-3-7` y `git diff main fase-3-7 --stat`. Ya existen: servicios/archivos.py, dao/comprobante_dao.py, rutas de subida (publico) y de vista (pedidos),
+botones del detalle (Confirmar pago y enviar a cocina / Cobrar en efectivo / Rechazar comprobante / Otro medio o pago parcial), comando limpiar-comprobantes, migraciones/007_comprobante_pago.sql,
+cambios en schema.sql y tests/test_fase3_7.py (7 pruebas) + tests/unidad/test_comprobantes.py. Corre TODA la suite (pytest) y muéstrame qué pasa y qué falla. Presenta un plan corto (máx. 15 líneas) con SOLO lo que falte.
+
+Verifica y completa lo que falte de esta lista (no repitas lo que ya funciona):
+1. La migración es la 007 (la 006 ya es de cuentas de staff). Es repetible y schema.sql queda igual al resultado de aplicarla.
+2. servicios/archivos.py: máx 5 MB, verifica con Pillow que es JPEG/PNG/WebP real (no confía en la extensión), reconvierte a JPEG (lado máx 1200 px, calidad ~70), SIN metadatos EXIF/GPS, guarda en la base (BYTEA), nunca en disco.
+   MAX_CONTENT_LENGTH y error 413 con mensaje claro.
+3. Retención: manage.py limpiar-comprobantes [--dias 30] borra solo comprobantes de pedidos cerrados con más de N días. Ninguna lista, cola ni API hace SELECT * que traiga la columna contenido.
+4. Cliente en /pedido/<token> (pedido aceptado y por cobrar): formulario "Adjuntar comprobante" (con CSRF y honeypot, permite cámara), POST /pedido/<token>/comprobante, máximo 3 pendientes por pedido,
+   muestra "Recibido, el local lo está verificando" o "Rechazado: <motivo>" (y permite subir otro). Un token solo sube a su propio pedido.
+5. Staff: GET /staff/comprobante/<id> con @requiere_rol, imagen leída de la base, sin caché en proxys públicos. En la cola, columna "Por cobrar": insignia "Comprobante recibido", esas tarjetas primero y botón "Revisar pago".
+   API /api/v1/pedidos/cola con el campo nuevo tiene_comprobante (solo agregar).
+6. Detalle del pedido: imagen grande, total, número y titular de Yape y el texto "Abre tu Yape y confirma que llegó S/ <saldo>". Botones: "Confirmar pago y enviar a cocina" (UN clic, sin ventana, sin escribir nada; registra el saldo completo con medio yape,
+   aprueba el comprobante y pasa a en_preparacion reutilizando registrar_pago), "Cobrar en efectivo" (confirmación simple), "Rechazar comprobante" (el motivo es OPCIONAL) y el enlace pequeño "Otro medio o pago parcial" que abre el modal actual.
+7. Un pedido nunca pasa a cocina sin pago registrado por el staff. No se puede pagar de más.
+8. Pruebas: las de tests/test_fase3_7.py deben pasar; agrega las que falten (archivo que no es imagen aunque se llame .jpg, archivo > 5 MB, EXIF eliminado, pagar de más, /staff/comprobante exige sesión).
+9. INTEGRACIÓN (obligatoria al terminar): a) `git merge main` dentro de fase-3-7 (la rama no tiene los 3 commits "apoyo" de main que tocan reservar.html, pedir.html y base_cliente.html; resuelve conflictos conservando lo de main),
+   b) corre toda la suite, c) aplica migraciones/007_comprobante_pago.sql en la base local y dime el comando exacto para aplicarla en Neon (NO la apliques en producción tú mismo), d) integra a main solo con todo en verde.
 
 No toques: reservas, estados de pedido, la regla "solo a cocina cuando queda cobrado".
 Criterio de terminado: como cliente pido, el staff acepta, subo una captura desde el celular; en la cola aparece "Comprobante recibido"; el staff abre el detalle, ve la imagen, pulsa un botón y el pedido está en cocina.
-Rechazo un comprobante y puedo subir otro. Prueba en el navegador y reporta. Presenta el plan antes de programar.
+Rechazo un comprobante y puedo subir otro. Suite completa en verde. Prueba en el navegador y reporta.
 ```
 
-### Fase 3.8 – WhatsApp sin costo: mensajes listos y botones
+### Fase 3.8 – Correcciones verificadas (rama `fase-3-8`)
+```
+Contexto: AGENTS.md, ESTADO_ACTUAL.md y FALLOS_VERIFICADOS.md. Fase 3.7 integrada en main. Esta es la Fase 3.8. TDD donde haya regla (AGENTS.md 14.7); los cambios solo visuales se prueban a mano y lo dices.
+Regla de oro: para cada punto, PRIMERO reprodúcelo o léelo en el código. Si ya no ocurre, escribe "ya resuelto" y NO lo toques. No agregues funciones nuevas en esta fase.
+
+A. Errores de lógica (con prueba automática):
+1. ReservaDAO.insertar no guarda canal ni creado_por (los servicios sí los envían). Guárdalos. Prueba: una reserva creada por la web queda con canal='web' y el tope max_reservas_web_por_telefono rechaza la reserva que lo supera;
+   una creada por el staff queda canal='staff' con creado_por. Revisa que la restricción ck_reserva_forzar_solo_staff siga teniendo sentido.
+2. Bootstrap de cuentas por defecto (app/__init__.py): crear admin@quero.pe / mozo1@quero.pe SOLO si no existe ningún admin activo (como dice el comentario), nunca por correo suelto. Prueba con base que ya tiene un admin con otro correo: no se crea nada.
+3. app/auth/usuario.py: si la cookie no trae sesion_version, la sesión se invalida (hoy pasa). Verifica antes que el login siempre guarde sesion_version en la sesión para no sacar a todos. Prueba.
+
+B. Errores de interfaz (revisión manual):
+4. /pedir: el carrito (sessionStorage quero_carrito_v1) se borra solo cuando el servidor confirmó el pedido (por ejemplo al cargar /pedido/<token> recién creado), no al enviar el formulario. Si hay error de validación, el carrito sigue.
+5. /pedir: el buscador debe poder dejar abiertas varias categorías a la vez (quita data-bs-parent="#acordeonCarta" o quítalo mientras haya filtro activo).
+6. /pedir: el panel del pedido (offcanvas) usa la clase inexistente offcanvas-md-end. En celular debe abrir abajo y en escritorio a la derecha (con CSS propio en @media). El botón flotante de WhatsApp no debe tapar la barra "Ver pedido": en /pedir ubícalo sobre la barra o escóndelo.
+   La barra sticky de categorías debe usar la altura real de la cabecera (variable CSS), no un 72px fijo.
+7. /reservar y /pedir: quita novalidate o agrega validación en JS con mensajes visibles (Bootstrap was-validated + invalid-feedback). La hora elegida y la casilla acepta_datos se conservan tras un error del servidor. Si no se eligió hora, mensaje visible.
+8. pedidos/nuevo.html: el botón "Crear y mandar a cocina" se deshabilita mientras envía (evita pedidos dobles). reservas/pizarra.html: refrescar() no inicia otra consulta si la anterior no terminó.
+9. Menores: la etiqueta "Disponible" de Carta Staff no se parte (white-space: nowrap); "Abierto ahora" solo si config_local.abierto Y la hora actual está dentro de hora_apertura–hora_cierre (función pura con prueba);
+   el pie de /auth/login muestra el año y "Quero Gastrobar" (no "America/Lima"); "Acceso personal" queda en UN solo lugar discreto (el pie); /favicon.ico responde (redirige al SVG).
+
+No toques: reservas ni pedidos más allá de lo listado; nada de WhatsApp.
+Criterio de terminado: suite en verde con las pruebas nuevas; recorro /reservar y /pedir en celular y escritorio sin los fallos de la lista; reporto cada punto como "corregido", "ya resuelto" o "no reproducible". Presenta el plan antes de programar (máx. 15 líneas).
+```
+
+### Fase 3.9 – Reglas de reservas y control de solicitudes (rama `fase-3-9`; migración 008)
+```
+Contexto: AGENTS.md (secciones 7, 8 y 11 ya actualizadas) y ESTADO_ACTUAL.md. Fase 3.8 integrada. Esta es la Fase 3.9. TDD obligatorio. SQL solo en app/dao/; reglas en app/servicios/.
+
+Objetivo: el staff atiende solicitudes rápido, sin escribir de más, y nadie puede pedir una reserva absurda.
+
+1. Máximo de personas por reserva web: columna config_local.max_personas_reserva INT NOT NULL DEFAULT 15 CHECK (>= 1) (migraciones/008_max_personas_reserva.sql repetible + schema.sql), editable en Administración > Configuración.
+   En /reservar el campo personas usa ese máximo (no el aforo) y el servidor lo valida SIEMPRE en crear_reserva_web. Si la cantidad lo supera, mensaje claro: "Para grupos de más de N personas escríbenos por WhatsApp o llámanos" con el botón wa.me y el enlace tel: del local
+   (enlaces simples con el número de config_local; sin API). El staff NO tiene tope (puede crear reservas grandes). Pruebas: 15 pasa, 16 se rechaza en la web, el staff puede crear 20.
+2. Rechazar NO exige motivo: en reservas (servicios/reservas.py, transicion_reserva) y pedidos (transicion_pedido) el motivo es OPCIONAL. Quita la obligación y las ventanas que obligan a escribir; deja un campo opcional "Motivo (opcional)".
+   Actualiza las pruebas viejas que esperaban el error "Para rechazar la reserva debes indicar el motivo". El cliente ve "Rechazada" y, si hay motivo, el motivo.
+3. "Rechazar todas": en el panel de solicitudes pendientes de la pizarra (reservas) y en la columna Pendientes de la cola (pedidos), botón "Rechazar todas (N)" con UNA confirmación que muestra N y deja un motivo opcional común.
+   Endpoints POST /api/v1/reservas/rechazar-pendientes (con la fecha del tablero) y POST /api/v1/pedidos/rechazar-pendientes. Cada solicitud pasa por la misma función de transición (no saltarse reglas), todo en una transacción, devuelve cuántas se rechazaron.
+   Solo afecta a las PENDIENTES (nunca confirmadas ni aceptadas) y respeta @requiere_rol. Pruebas: rechaza solo pendientes, devuelve el conteo, empleado y admin pueden, sin sesión da 401.
+4. Fecha y hora resaltadas: en las tarjetas de solicitud y de reserva/pedido (antes y después de aceptar o rechazar) la hora y la fecha van en un bloque con fondo de color y letra grande
+   (por estado: pendiente amarillo suave, confirmada/aceptada verde suave, rechazada/cancelada gris). No cambies los colores de alerta de ocupación. Es solo plantilla y CSS: dilo y di qué probaste a mano.
+
+No toques: capacidad, cupo, cambiar hora, vencimiento automático.
+Criterio de terminado: pido una reserva de 16 desde la web y me manda a WhatsApp/llamar; rechazo una solicitud sin escribir nada; con 5 pendientes pulso "Rechazar todas (5)" y quedan rechazadas; la hora y la fecha se ven de un vistazo. Presenta el plan antes de programar (máx. 15 líneas).
+```
+
+### Fase 3.10 – Contador de gente sin reserva (aforo en sala) (rama `fase-3-10`; migración 009)
+```
+Contexto: AGENTS.md secciones 2, 7 y 11, schema.sql (fn_carga_dia, fn_hay_cupo, fn_duracion_estadia) y la pizarra de reservas. Esta es la Fase 3.10. TDD obligatorio. Solo si las fases 3.7 a 3.9 están integradas y estables.
+
+Problema: cuando llega un grupo sin reservar, el staff crea una reserva falsa solo para que cuente en el aforo. Eso ensucia la lista y las estadísticas.
+Objetivo: un contador rápido "Sin reserva ahora" donde el staff suma o resta personas con un toque, y esas personas cuentan como ocupación en la franja actual.
+
+1. Presenta PRIMERO el diseño en el plan (corto): una tabla nueva (por ejemplo ocupacion_sin_reserva con personas INT > 0, desde TIMESTAMPTZ DEFAULT now(), hasta TIMESTAMPTZ NOT NULL) con la migración repetible migraciones/009_ocupacion_sin_reserva.sql y el mismo cambio en schema.sql.
+   Regla sugerida: "+" crea un grupo que ocupa mesa lo que dicte fn_duracion_estadia(personas) y vence solo; "−" quita o recorta el grupo vigente más reciente. Lo calculado no se guarda (AGENTS.md 2.3): el total sale de una consulta o vista.
+2. Que cuente donde cuentan las reservas: fn_carga_dia (personas y mesas) y por tanto las barras "Personas x/y", "Mesas x/y" y el campo nivel (ok/alerta/excedido) de la franja actual. NO reimplementes esa lógica en Python. Nunca bloquea al staff (solo alerta).
+3. En la pizarra, un bloque fijo y grande "Sin reserva: N personas" con botones +1, +2, +4 y −1 (mín. 44 px de alto), que se actualiza solo con el refresco de 10 s y no se pierde al recargar. Sin cuentas de cliente ni datos personales.
+4. API: POST /api/v1/sin-reserva/sumar {personas} y /restar {personas} con @requiere_rol; GET incluido en /api/v1/reservas/dia. Servicio y DAO propios (SinReservaDAO).
+5. Pruebas: sumar aumenta la carga de la franja actual, restar la baja, no baja de 0, vence solo al cumplir su duración, cambia el nivel a alerta/excedido cuando corresponde, y no afecta a otras franjas ni a la web pública (el semáforo público sí refleja la ocupación).
+
+Criterio de terminado: llegan 5 personas sin reserva, pulso "+4" y "+1", la franja actual sube su ocupación y se pone en alerta si corresponde; pulso "−1" y baja. Presenta el plan antes de programar.
+```
+
+### Fase 3.11 – Interfaz más simple y gestos en celular (rama `fase-3-11`; sin cambios en la base de datos)
+```
+Contexto: AGENTS.md sección 11, ESTADO_ACTUAL.md y las plantillas de staff (base.html, pizarra.html, cola.html, cocina.html, detalle.html). Esta es la Fase 3.11. Sin cambios de reglas de negocio ni de base de datos. Solo si 3.7 a 3.9 están integradas.
+
+Problema reportado: la interfaz del staff es confusa y hay opciones repetidas.
+Objetivo: que una persona nueva entienda cada pantalla en 10 segundos. Criterios (estándares): heurísticas de usabilidad de Nielsen (visibilidad del estado, reconocer antes que recordar, prevención de errores), objetivos táctiles de al menos 44 px (guías de Apple y WCAG 2.5.5),
+contraste mínimo AA (4.5:1) y una acción principal por tarjeta.
+
+Haz:
+1. AUDITORÍA primero (solo lectura): lista en el plan cada opción o botón repetido o confuso de base.html, pizarra, cola, cocina y detalle, y propón qué se quita, qué se agrupa y cómo se llama. Espera mi OK.
+2. Menú del staff: un solo lugar para cada acceso; nombres cortos y verbos claros (Reservas, Pedidos, Cocina, Carta). Las acciones secundarias van en el menú ⋮; en cada tarjeta, UN botón principal grande según el estado.
+3. Gestos como MEJORA, nunca como único camino (siempre queda el botón): en tarjetas de solicitudes pendientes, deslizar a la derecha = aceptar/confirmar y a la izquierda = rechazar (con confirmación y opción de deshacer por unos segundos); mantener presionado = abrir el menú ⋮.
+   Usa Pointer Events/touch con JavaScript vanilla, sin librerías, sin bloquear el scroll vertical, y que en escritorio no cambie nada. Agrega una pista visible la primera vez ("Desliza para aceptar o rechazar").
+4. Estados claros: insignias con color y texto (no solo color), mensajes de "vacío" útiles y el banner de "Sin conexión".
+5. No cambies reglas, nombres de estados ni la API.
+
+Criterio de terminado: pruebo en un celular real o en el modo móvil del navegador: las tarjetas se aceptan y rechazan deslizando y también con botones; no hay accesos repetidos; reporto qué quité y qué probé. Presenta el plan antes de programar.
+```
+
+### Fase 3.12 – Días de atención: activar y desactivar días (rama `fase-3-12`; migración 010) – SOLO SI SOBRA TIEMPO
+```
+Contexto: AGENTS.md secciones 6, 7 y 8, y la pantalla Configuración. Esta es la Fase 3.12. TDD obligatorio.
+
+Objetivo: la administradora decide qué días NO trabaja sin tocar el horario general. Vista semanal con un interruptor por día y navegación entre semanas del mes.
+
+1. Migración 010_dias_cerrados.sql (repetible) y schema.sql: tabla dia_cerrado (fecha DATE PRIMARY KEY, motivo VARCHAR(100) NULL, creado_por INT NULL FK personal, creado_en TIMESTAMPTZ DEFAULT now()). Sin fila = día abierto (según el horario normal).
+2. Pantalla Administración > "Días de atención": semana actual (lunes a domingo) con un interruptor por día (activo/cerrado), botones "semana anterior / siguiente" y un resumen del mes. Cambiar un interruptor es un toque. DAO y servicio propios.
+3. Reglas (en el servidor, no solo en pantalla): para una fecha cerrada, la web NO permite reservar ni hacer pedidos PARA ese día; /reservar muestra el día como "Cerrado" y deshabilitado; /pedir muestra "Hoy no atendemos" si hoy está cerrado.
+   Sí se puede reservar un día ANTERIOR para un día posterior que esté abierto (si el lunes está cerrado, el domingo se puede reservar para el martes). El staff no se bloquea, solo recibe aviso.
+4. Las reservas ya existentes en un día que se cierra NO se cancelan solas: se muestra un aviso al staff con la cantidad afectada (el staff decide).
+5. Pruebas: fecha cerrada rechaza reservas y pedidos web; el día anterior sigue reservable para el siguiente abierto; reabrir un día lo habilita; el aviso cuenta bien las reservas afectadas.
+
+Criterio de terminado: cierro el lunes en la vista semanal; la web no deja reservar ni pedir ese día, pero el domingo sí deja reservar para el martes; reabro el lunes y todo vuelve. Presenta el plan antes de programar.
+```
+
+## Fase 4 – Cierre de la entrega (versión recortada del 01/12/2026)
+```
+Contexto: AGENTS.md y ESTADO_ACTUAL.md. Fases 3.7 a 3.9 (y las que se hayan alcanzado) integradas. Esta es la Fase 4. NO se implementan notificaciones automáticas ni impresión automática desde el servidor (trabajo futuro).
+IMPORTANTE: hoy el README dice "PWA" pero NO existen manifest.webmanifest, service worker, /staff/imprimir/prueba ni manage.py cargar-demo. Hazlos o corrige el README; no afirmes lo que no existe.
+
+Haz, en este orden y parando si algo falla:
+1. Instalable (AGENTS.md 4b punto 6): manifest.webmanifest, íconos a partir de static/img/logo.png y un service worker mínimo que NO guarde datos en caché. Verifica que Chrome ofrezca instalar y que las pantallas operativas pidan datos frescos.
+2. Impresión: página /staff/imprimir/prueba con un ticket de prueba para calibrar 80 mm / 58 mm. Añade al README la sección "Configurar la tiquetera" resumiendo GUIA_IMPRESION.md (niveles 1 y 2). Comprueba que reservas y pedidos aceptados desde la web imprimen igual que los del staff.
+3. manage.py cargar-demo: datos de demostración creíbles (reservas en varios horarios, una forzada con excede_cupo, una franja en alerta y otra excedida, una pasada de tolerancia, y pedidos en todos los estados). Que NO borre datos reales: solo agrega con un prefijo reconocible.
+4. Revisa que cada ruta de /staff, /admin y /api exija el rol correcto y que ninguna respuesta de la API incluya password_hash.
+5. README real: instalar, configurar .env, crear la BD, correr, aplicar migraciones (001 a la última, también en Neon), lista de comprobación del día de la demostración (abrir la web unos minutos antes si el hosting se duerme) y la sección "Trabajo futuro" (ESTADO_ACTUAL.md sección 6).
+6. Actualiza DEFENSA_RUBRICA.md, GUION_EXPOSICION.md y GUIA_ENTENDER_EL_PROYECTO.md: conteo de pruebas, fases hechas y SOLO lo que el código demuestra (AGENTS.md 14.9). Marca WhatsApp, correo automático e impresión automática como trabajo futuro.
+7. Informe final: qué quedó hecho, qué quedó fuera, riesgos conocidos y deuda técnica.
+
+Criterio de terminado: un recorrido completo (reserva → confirmación → pizarra → pedido → comprobante → cobro → cocina → entrega → ticket impreso) sin errores, en la web desplegada. Presenta el plan antes de programar.
+```
+
+---
+
+# FUERA DE LA ENTREGA DEL 02/12/2026 (trabajo futuro)
+
+> **Decisión del equipo (01/12/2026): el proyecto final se presenta SIN WhatsApp automático, SIN correo automático y SIN impresión automática desde el servidor.**
+> Las fases de abajo se conservan como especificación para una etapa posterior. **No las ejecutes antes de la entrega y no las menciones como funciones entregadas.**
+> Costos y límites de WhatsApp: `WHATSAPP_COSTOS.md`. Lo único de WhatsApp que existe hoy son enlaces `wa.me` simples (contacto del local), sin API.
+
+### Fase P1 (antes 3.8) – WhatsApp sin costo: mensajes listos y botones [FUERA DE LA ENTREGA]
 ```
 Contexto: AGENTS.md (secciones 4b, 9 y 14, ya actualizadas), WHATSAPP_COSTOS.md y el código actual (enlace_whatsapp en utils.py, menú ⋮ de pizarra.html y js_pedidos.js). Fase 3.7 terminada. Esta es la Fase 3.8. TDD obligatorio (AGENTS.md 14.7).
 
@@ -428,14 +544,14 @@ Criterio de terminado: confirmo una reserva y con un toque se abre WhatsApp con 
 Prueba en el navegador y reporta con ejemplos de los mensajes. Presenta el plan antes de programar.
 ```
 
-### Fase 3.9 – Imagen por plato (opcional; solo si hay fotos reales)
+### Fase P2 (antes 3.9) – Imagen por plato [FUERA DE LA ENTREGA; opcional]
 ```
-Contexto: AGENTS.md y app/servicios/archivos.py (Fase 3.7). Esta es la Fase 3.9. Trabaja con TDD (AGENTS.md 14.7) y con la capa DAO (PlatoImagenDAO en app/dao/).
+Contexto: AGENTS.md y app/servicios/archivos.py (Fase 3.7 (ya integrada)). Esta es la Fase 3.9. Trabaja con TDD (AGENTS.md 14.7) y con la capa DAO (PlatoImagenDAO en app/dao/).
 
 Objetivo: cada plato puede tener una foto opcional que se ve en la carta pública y en /pedir.
 
 Haz:
-1. migraciones/006_plato_imagen.sql (repetible) y schema.sql: tabla plato_imagen (plato_id INT PK FK a plato, contenido BYTEA NOT NULL, tipo_mime VARCHAR(20) NOT NULL, actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()).
+1. migraciones/NNN_plato_imagen.sql (numera a continuación de la última existente) (repetible) y schema.sql: tabla plato_imagen (plato_id INT PK FK a plato, contenido BYTEA NOT NULL, tipo_mime VARCHAR(20) NOT NULL, actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()).
    Es una tabla aparte para que las consultas de plato no arrastren los bytes. Sin fila = plato sin imagen.
 2. Reutiliza servicios/archivos.py (mismas validaciones y quitar metadatos) con lado máximo 800 px y calidad ajustada para que cada imagen pese menos de 200 KB. Se guarda en la base, no en el disco.
 3. Carta Staff: al crear o editar un plato, campo opcional "Foto" y botón para quitarla. Al reemplazarla se sobrescribe la fila; al quitarla se borra.
@@ -448,35 +564,11 @@ Criterio de terminado: subo la foto de dos platos desde Carta Staff y aparecen e
 
 ---
 
-## Fase 4 – Cierre del primer avance (instalable, impresión y demostración)
-```
-Contexto: AGENTS.md y schema.sql. Fases 0 a 3 terminadas. Esta es la Fase 4. NO se implementan notificaciones automáticas ni impresión automática desde el servidor (son del proyecto final).
-
-Objetivo: dejar el avance sólido, instalable en el celular, con impresión configurada y listo para la demostración.
-
-Haz:
-1. Instalable (AGENTS.md 4b punto 6): manifest.webmanifest, iconos y un service worker mínimo que NO guarde datos en caché (solo cumple la instalación).
-   Verifica que Chrome ofrezca instalar la web y que las pantallas operativas sigan pidiendo datos frescos.
-2. Impresión: página /staff/imprimir/prueba con un ticket de prueba para calibrar ancho (80 mm / 58 mm) y márgenes, sin encabezados del navegador. Añade al README una sección
-   "Configurar la tiquetera" que resuma GUIA_IMPRESION.md.
-3. Comando manage.py cargar-demo con datos de demostración creíbles: reservas en varios horarios (incluida una forzada por el staff con excede_cupo, una franja en alerta y otra excedida, y una pasada de tolerancia)
-   y pedidos en todos los estados (incluido uno que supere el umbral de cocina).
-4. Revisa que cada ruta de /staff, /admin y /api exija el rol correcto, que ninguna respuesta de la API incluya password_hash, mensajes de error en claro,
-   estados vacíos y que todo se vea bien en celular.
-5. Verifica que ninguna regla de negocio esté escrita dentro de las plantillas o de las rutas (deben estar en app/servicios/ o en las funciones SQL).
-6. README completo: instalar, configurar .env, crear la BD, correr, y una lista de comprobación para el día de la demostración
-   (incluye "abrir la página unos minutos antes" si el hosting se duerme).
-7. Informe final: qué quedó hecho, qué queda para el proyecto final, riesgos conocidos y deuda técnica.
-
-Criterio de terminado: un recorrido completo de la demostración (reserva → confirmación → pizarra → pedido → cobro → cocina → entrega → ticket impreso) sin errores. Prueba y reporta.
-Presenta el plan antes de programar.
-```
-
 ---
 
-# PROYECTO FINAL (borradores: revisar cuando llegue el momento)
+# BORRADORES PARA DESPUÉS DE LA ENTREGA
 
-## Fase 5A – Notificaciones (correo y WhatsApp en un toque)
+## Fase 5A – Notificaciones (correo y WhatsApp en un toque) [FUERA DE LA ENTREGA]
 > Nota (03/11/2026): los botones de WhatsApp con mensaje ya redactado (`wa.me`) se adelantaron a la Fase 3.8 y los textos viven en `servicios/mensajes.py`.
 > La 5A solo agrega el correo automático, el registro en la tabla `notificacion` y, si se decide pagar, la API oficial de WhatsApp (ver `WHATSAPP_COSTOS.md`).
 ```
@@ -497,9 +589,9 @@ Criterio de terminado: confirmo una reserva con correo y llega el correo; el mod
 del staff sigue funcionando y la notificación queda como fallida. Prueba y reporta. Presenta el plan antes de programar.
 ```
 
-## Fase 5B – Impresión automática con agente local
+## Fase 5B – Impresión automática con agente local [FUERA DE LA ENTREGA]
 ```
-Contexto: AGENTS.md (sección 10, nivel 3) y GUIA_IMPRESION.md. Esta es la Fase 5B.
+Contexto: AGENTS.md (sección 10, nivel 3) y GUIA_IMPRESION.md. Esta es la Fase 5B. (Futuro; no va en la entrega del 02/12/2026.)
 
 Objetivo: que los tickets salgan solos en la tiquetera al pasar un pedido a cocina o confirmar una reserva, sin que nadie toque la pantalla.
 El servidor está en internet y NO puede alcanzar la impresora; por eso la impresión la hace un programa pequeño en el equipo del local.
@@ -518,7 +610,7 @@ Haz:
 Criterio de terminado: acepto un pedido y el ticket sale solo; si apago el agente, aparece la alerta y puedo imprimir a mano. Prueba y reporta. Presenta el plan antes de programar.
 ```
 
-## Fase 5C – Reservas por WhatsApp (opcional; depende de la API oficial)
+## Fase 5C – Reservas por WhatsApp (opcional; depende de la API oficial) [FUERA DE LA ENTREGA]
 ```
 Contexto: AGENTS.md y la documentación del proveedor de la API de WhatsApp elegido. Esta es la Fase 5C. Solo si el equipo ya tiene la cuenta de la API oficial aprobada.
 

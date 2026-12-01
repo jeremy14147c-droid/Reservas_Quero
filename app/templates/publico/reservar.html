@@ -53,9 +53,9 @@
                         <div class="col-md-6">
                             <label for="fecha" class="form-label fw-semibold">Fecha *</label>
                             <select class="form-select" id="fecha" name="fecha" required
-                                    onchange="this.form.action='{{ url_for('publico.reservar') }}'; this.form.submit();">
+                                    onchange="window.location.href='{{ url_for('publico.reservar') }}?fecha=' + encodeURIComponent(this.value);">
                                 {% for f in fechas_permitidas %}
-                                    <option value="{{ f }}" {{ 'selected' if f == (request.form.get('fecha') or fecha_sel) else '' }}>{{ f }}</option>
+                                    <option value="{{ f }}" {{ 'selected' if f == fecha_sel else '' }}>{{ f }}</option>
                                 {% endfor %}
                             </select>
                             <div class="form-text">Se puede reservar solo en fechas cercanas.</div>
@@ -69,35 +69,42 @@
 
                     <!-- Semáforo por hora: NUNCA se muestran números de capacidad -->
                     <label class="form-label fw-semibold">Elige la hora *</label>
+                    {% set hora_sel = (request.form.get('hora', '') or '')[:5] %}
                     <input type="hidden" name="hora" id="hora_seleccionada"
-                           value="{{ request.form.get('hora', '') }}" required>
+                           value="{{ hora_sel }}">
                     <div class="d-flex flex-wrap gap-2 mb-2" id="horas-container">
                         {% set total_disponibles = namespace(count=0) %}
                         {% for h in horarios %}
+                            {% set hora_valor = h.hora.strftime('%H:%M') if h.hora.strftime is defined else (h.hora|string)[:5] %}
+                            {% set hora_mostrar = h.hora_12h if h.hora_12h is defined else hora_valor %}
+                            {% set seleccionada = hora_sel == hora_valor %}
                             {% if h.pasada %}
                                 <button type="button" class="btn btn-outline-secondary btn-opcion-hora disabled"
                                         disabled title="Esta hora ya pasó">
-                                    <i class="bi bi-clock-history me-1"></i> {{ h.hora }} <small class="text-muted">(Ya pasó)</small>
+                                    <i class="bi bi-clock-history me-1"></i> {{ hora_mostrar }} <small class="text-muted">(Ya pasó)</small>
                                 </button>
                             {% elif h.semaforo == 'lleno' %}
                                 <button type="button" class="btn btn-outline-secondary btn-opcion-hora disabled"
                                         disabled title="Lleno: prueba otra hora">
-                                    <i class="bi bi-slash-circle me-1"></i> {{ h.hora }}
+                                    <i class="bi bi-slash-circle me-1"></i> {{ hora_mostrar }}
                                 </button>
                             {% elif h.semaforo == 'pocas' %}
                                 {% set total_disponibles.count = total_disponibles.count + 1 %}
-                                <button type="button" class="btn btn-warning btn-opcion-hora"
-                                        data-hora="{{ h.hora }}" title="Quedan pocas mesas">
-                                    <i class="bi bi-exclamation-triangle me-1"></i> {{ h.hora }}
+                                <button type="button" class="btn btn-warning btn-opcion-hora {{ 'active selected-hora' if seleccionada else '' }}"
+                                        data-hora="{{ hora_valor }}" title="Quedan pocas mesas">
+                                    <i class="bi bi-exclamation-triangle me-1"></i> {{ hora_mostrar }}
                                 </button>
                             {% else %}
                                 {% set total_disponibles.count = total_disponibles.count + 1 %}
-                                <button type="button" class="btn btn-outline-success btn-opcion-hora"
-                                        data-hora="{{ h.hora }}" title="Disponible">
-                                    <i class="bi bi-check-circle me-1"></i> {{ h.hora }}
+                                <button type="button" class="btn btn-outline-success btn-opcion-hora {{ 'active selected-hora' if seleccionada else '' }}"
+                                        data-hora="{{ hora_valor }}" title="Disponible">
+                                    <i class="bi bi-check-circle me-1"></i> {{ hora_mostrar }}
                                 </button>
                             {% endif %}
                         {% endfor %}
+                    </div>
+                    <div id="hora-error" class="text-danger small mb-2 d-none">
+                        <i class="bi bi-exclamation-circle me-1"></i> Elige una hora disponible para continuar.
                     </div>
                     {% if total_disponibles.count == 0 %}
                         <div class="alert alert-info py-2 small mb-2">
@@ -118,7 +125,7 @@
                     </div>
 
                     <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" id="acepta_datos" name="acepta_datos" value="si" required>
+                        <input class="form-check-input" type="checkbox" id="acepta_datos" name="acepta_datos" value="si" required {{ 'checked' if request.form.get('acepta_datos') else '' }}>
                         <label class="form-check-label small" for="acepta_datos">
                             Autorizo el uso de mis datos únicamente para gestionar esta reserva.
                             <span class="text-danger">*</span>
@@ -143,14 +150,31 @@
 {% block scripts %}
 <script>
     // Selección de hora: pinta la elegida y la guarda en el campo oculto.
+    const horaInput = document.getElementById('hora_seleccionada');
+    const horaError = document.getElementById('hora-error');
+    const formularioReserva = document.querySelector('form[action="{{ url_for("publico.reservar") }}"]');
+
     document.querySelectorAll('.btn-opcion-hora:not([disabled])').forEach(function (boton) {
         boton.addEventListener('click', function () {
             document.querySelectorAll('.btn-opcion-hora').forEach(function (b) {
                 b.classList.remove('active', 'selected-hora');
             });
             boton.classList.add('active', 'selected-hora');
-            document.getElementById('hora_seleccionada').value = boton.dataset.hora;
+            horaInput.value = boton.dataset.hora;
+            if (horaError) horaError.classList.add('d-none');
         });
     });
+
+    if (formularioReserva) {
+        formularioReserva.addEventListener('submit', function (e) {
+            if (!horaInput.value) {
+                e.preventDefault();
+                if (horaError) horaError.classList.remove('d-none');
+                document.getElementById('horas-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            if (horaError) horaError.classList.add('d-none');
+        });
+    }
 </script>
 {% endblock %}

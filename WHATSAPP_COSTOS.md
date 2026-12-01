@@ -1,5 +1,8 @@
 # WhatsApp: ¿hay que invertir dinero? (consultado el 03/11/2026)
 
+> **ESTADO (01/12/2026): WhatsApp automático NO forma parte de la entrega del 02/12/2026.** Este documento es solo de referencia para una etapa futura. En la entrega solo hay enlaces `wa.me` simples (costo $0).
+> Las tarifas de abajo son las que se consultaron el 03/11/2026 y deben verificarse de nuevo antes de presupuestar.
+
 **Respuesta corta:** no por ahora. Lo que usa hoy el proyecto (enlaces `wa.me` con el mensaje ya escrito) cuesta **cero** y no necesita aprobación de Meta. La API oficial cobra por mensaje y exige trámites; solo conviene si el volumen y el tiempo del staff lo justifican.
 
 ## Qué opciones existen

@@ -1,0 +1,39 @@
+# Fallos reportados por el equipo – verificación contra el código (01/12/2026)
+
+Los documentos `fallosEncontradosQuero.docx` y `fallosAPPQuero.docx` mezclan hallazgos de versiones distintas del sitio desplegado. Esta tabla separa lo que se **comprobó leyendo el código de `main`** (lo desplegado) de lo que **no se pudo comprobar**.
+Nada de esto se ejecutó en el navegador: la Fase 3.8 debe reproducir cada punto antes de corregirlo. Si ya no ocurre, se anota "ya resuelto" y no se toca.
+
+## A. Confirmados en el código (corregir en la Fase 3.8)
+| # | Fallo | Evidencia | Gravedad |
+|---|---|---|---|
+| 1 | El tope de reservas web por teléfono (`max_reservas_web_por_telefono`) no funciona | `ReservaDAO.insertar` no guarda `canal` ni `creado_por`; `schema.sql` pone `canal DEFAULT 'staff'`; la vista `v_cliente_actividad_24h` cuenta solo `canal='web'` y siempre da 0 | Alta |
+| 2 | El carrito de `/pedir` se borra al enviar, no al confirmar el servidor | `pedir.html` (listener `submit` → `limpiarCarritoStorage()` si `checkValidity()`) | Media |
+| 3 | El buscador de `/pedir` deja abierta una sola categoría | `data-bs-parent="#acordeonCarta"` (línea ~68) hace que cada `show()` cierre la anterior | Media |
+| 4 | Clase `offcanvas-md-end` no existe en Bootstrap 5.3 | `pedir.html` (línea ~147): en escritorio se abre abajo | Baja |
+| 5 | Cuentas por defecto se recrean al reiniciar (claves conocidas en `USUARIOS_Y_CLAVES.md`) | `app/__init__.py` (bloque de bootstrap: verifica cada correo por separado, no "si no hay ningún admin") | Media (seguridad) |
+| 6 | Cookie sin `sesion_version` no se invalida | `app/auth/usuario.py` línea ~44: `if sesion_v is not None and ...` | Baja |
+| 7 | `novalidate` en `/reservar` y `/pedir` sin aviso visible de campos inválidos | `<form ... novalidate>` en ambas plantillas | Media |
+
+## B. Verosímiles, falta reproducir
+- El botón flotante de WhatsApp (z-index 1050) puede tapar la barra "Ver pedido" (z-index 1040) en `/pedir`.
+- La barra sticky de categorías (`top: 72px`) puede quedar bajo la cabecera si esta mide más.
+- "Acceso personal" aparece repetido (cabecera, menú y pie).
+- "Disponible" se parte en dos líneas en Carta Staff.
+- "Abierto ahora" aparece antes de la hora de apertura publicada.
+- El botón "Crear y mandar a cocina" (`pedidos/nuevo.html`, botón `btn-enviar`) no se deshabilita mientras envía (riesgo de pedido doble).
+- `refrescar()` en `reservas/pizarra.html` (cada 10 s) no espera a que termine la consulta anterior.
+- Pie de `/auth/login` muestra "© America/Lima".
+- El checkbox `acepta_datos` y la hora elegida no se conservan tras un error de validación.
+- `/pedir` es pesada en HTML.
+
+## C. Ya resueltos en `main` (no tocar)
+- Cambio de fecha en `/reservar` por GET (ya no hace POST).
+- Horas mostradas sin segundos (`hora_12h`).
+- `esc()` aplicado al nombre del plato en el carrito.
+
+## D. No son bugs de código
+- Primer 503 / demora en Render: es el plan gratuito que "duerme". Mitigación: abrir la web unos minutos antes de la demostración o usar un ping externo gratuito a `/api/v1/salud`.
+- 404 de `/favicon.ico`, `/robots.txt`, `/sitemap.xml`: cosméticos; el favicon SVG sí carga.
+
+## E. No reproducido todavía
+- "Al aceptar algunas reservas no se ven en el panel de reservas" (reportado por Eliú). No se encontró la causa leyendo el código. Para reproducirlo hay que anotar fecha, hora, estado y canal de una reserva que falle y revisar la consulta de `/api/v1/reservas/dia`, el vencimiento automático (`liberar_reservas_vencidas`) y el filtro "Ver horas anteriores" de la pizarra (hoy solo muestra franjas futuras por defecto).
