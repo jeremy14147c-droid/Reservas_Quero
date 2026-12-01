@@ -14,4 +14,4 @@ CREATE TABLE IF NOT EXISTS comprobante_pago (
     revisado_en TIMESTAMPTZ NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_comprobante_pedido ON comprobante_pago(pedido_id);
+CREATE INDEX IF NOT EXISTS ix_comprobante_pedido ON comprobante_pago(pedido_id);

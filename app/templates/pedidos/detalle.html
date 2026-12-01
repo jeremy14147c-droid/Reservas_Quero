@@ -297,8 +297,8 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="pedido_id" value="{{ pedido.pedido_id }}">
                 <div class="modal-body">
-                    <label class="form-label small fw-semibold">Motivo del rechazo (se mostrará al cliente para que reintente):</label>
-                    <textarea name="motivo" class="form-control" rows="3" placeholder="Ej. El monto no coincide con el saldo, captura ilegible, no figura en la cuenta..." required></textarea>
+                    <label class="form-label small fw-semibold">Motivo (opcional, se mostrará al cliente si lo escribes):</label>
+                    <textarea name="motivo" class="form-control" rows="3" maxlength="200" placeholder="Ej. El monto no coincide con el saldo, captura ilegible, no figura en la cuenta..."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>

@@ -93,8 +93,8 @@ def liberar_vencidas():
 @click.option("--dias", default=30, help="Días de retención para comprobantes de pedidos cerrados (por defecto 30)")
 def limpiar_comprobantes(dias):
     """Borra comprobantes de pedidos entregados, rechazados o cancelados con más de N días (Fase 3.7)."""
-    from app.dao.comprobante_dao import ComprobanteDAO
-    total = ComprobanteDAO().limpiar_antiguos(dias=dias)
+    from app.servicios import pedidos as servicio_pedidos
+    total = servicio_pedidos.limpiar_comprobantes_antiguos(dias=dias)
     click.secho(f"Limpieza completada: se eliminaron {total} comprobante(s) antiguos (retención: {dias} días).", fg="green")
 
 

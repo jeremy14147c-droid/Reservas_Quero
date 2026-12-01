@@ -1,7 +1,7 @@
 """Fábrica de la aplicación Flask (Application Factory)."""
 import os
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, flash, redirect
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 

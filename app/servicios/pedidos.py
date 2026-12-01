@@ -518,12 +518,24 @@ def cobrar_efectivo_completo(pedido_id, personal_id, dao=None):
     return confirmar_pago_comprobante(pedido_id, None, personal_id, medio="efectivo", dao=dao)
 
 
-def rechazar_comprobante(comprobante_id, motivo, personal_id, comprobante_dao=None):
-    """Rechaza un comprobante indicando el motivo."""
+def obtener_comprobante(comprobante_id, comprobante_dao=None):
+    """Obtiene un comprobante completo por ID para servir la imagen al staff."""
     cdao = comprobante_dao or comprobante_dao_default
-    motivo_limpio = (motivo or "").strip()
-    if not motivo_limpio:
-        raise ValueError("Debes ingresar un motivo para rechazar el comprobante.")
+    return cdao.obtener_por_id(comprobante_id)
+
+
+def limpiar_comprobantes_antiguos(dias=30, comprobante_dao=None):
+    """Elimina comprobantes de pedidos cerrados con más de N días."""
+    cdao = comprobante_dao or comprobante_dao_default
+    return cdao.limpiar_antiguos(dias=dias)
+
+
+def rechazar_comprobante(comprobante_id, motivo=None, personal_id=None, comprobante_dao=None):
+    """Rechaza un comprobante; el motivo es opcional."""
+    cdao = comprobante_dao or comprobante_dao_default
+    motivo_limpio = (motivo or "").strip() or None
+    if motivo_limpio and len(motivo_limpio) > 200:
+        raise ValueError("El motivo del rechazo es demasiado largo (máximo 200 caracteres).")
 
     return cdao.actualizar_estado(comprobante_id, "rechazado", revisado_por=personal_id, motivo_rechazo=motivo_limpio)
 

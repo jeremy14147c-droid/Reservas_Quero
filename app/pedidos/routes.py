@@ -4,10 +4,9 @@ cada ~10 s; las acciones van por la API JSON. Toda la lógica vive en app/servic
 """
 from flask import Blueprint, render_template, request, redirect, url_for, flash, Response
 from flask import current_app
-from flask_login import current_user
 from app.auth.decoradores import requiere_rol
+from app.auth.usuario import obtener_usuario_actual
 from app.servicios import pedidos as servicio_pedidos
-from app.dao.comprobante_dao import ComprobanteDAO
 from app.utils import generar_qr_data_url
 
 pedidos_bp = Blueprint("pedidos", __name__, url_prefix="/staff")
@@ -65,7 +64,7 @@ def ver_comprobante(comprobante_id):
     """Entrega la imagen del comprobante almacenada en BYTEA en la BD (Fase 3.7).
     Cabeceras para evitar almacenamiento en cachés públicas.
     """
-    comprobante = ComprobanteDAO().obtener_por_id(comprobante_id)
+    comprobante = servicio_pedidos.obtener_comprobante(comprobante_id)
     if not comprobante:
         return render_template("errores/404.html"), 404
 
@@ -86,8 +85,9 @@ def confirmar_comprobante(pedido_id):
         except (ValueError, TypeError):
             comprobante_id = None
 
+    usuario = obtener_usuario_actual()
     try:
-        servicio_pedidos.confirmar_pago_comprobante(pedido_id, comprobante_id, current_user.personal_id, medio="yape")
+        servicio_pedidos.confirmar_pago_comprobante(pedido_id, comprobante_id, usuario.personal_id, medio="yape")
         flash("Pago confirmado correctamente. El pedido pasó a cocina.", "success")
     except ValueError as e:
         flash(str(e), "danger")
@@ -101,8 +101,9 @@ def confirmar_comprobante(pedido_id):
 @requiere_rol("admin", "empleado")
 def cobrar_efectivo(pedido_id):
     """Registra el cobro completo en efectivo y pasa el pedido a cocina (Fase 3.7)."""
+    usuario = obtener_usuario_actual()
     try:
-        servicio_pedidos.cobrar_efectivo_completo(pedido_id, current_user.personal_id)
+        servicio_pedidos.cobrar_efectivo_completo(pedido_id, usuario.personal_id)
         flash("Cobro en efectivo registrado correctamente. El pedido pasó a cocina.", "success")
     except ValueError as e:
         flash(str(e), "danger")
@@ -115,12 +116,13 @@ def cobrar_efectivo(pedido_id):
 @pedidos_bp.route("/comprobante/<int:comprobante_id>/rechazar", methods=["POST"])
 @requiere_rol("admin", "empleado")
 def rechazar_comprobante(comprobante_id):
-    """Rechaza un comprobante indicando el motivo para que el cliente suba otro (Fase 3.7)."""
+    """Rechaza un comprobante (motivo opcional) para que el cliente pueda subir otro (Fase 3.7)."""
     motivo = request.form.get("motivo")
     pedido_id = request.form.get("pedido_id")
+    usuario = obtener_usuario_actual()
 
     try:
-        res = servicio_pedidos.rechazar_comprobante(comprobante_id, motivo, current_user.personal_id)
+        res = servicio_pedidos.rechazar_comprobante(comprobante_id, motivo, usuario.personal_id)
         flash("Comprobante rechazado. El cliente puede subir otro comprobante.", "warning")
         pid = pedido_id or (res.get("pedido_id") if res else None)
     except ValueError as e:
