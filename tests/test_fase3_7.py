@@ -235,3 +235,136 @@ def test_comando_limpiar_comprobantes_antiguos(app):
             ejecutar("DELETE FROM comprobante_pago WHERE pedido_id IN (%s, %s)", (pid_ant, pid_rec))
             ejecutar("DELETE FROM pedido WHERE pedido_id IN (%s, %s)", (pid_ant, pid_rec), commit=True)
 
+
+def test_rechazar_comprobante_sin_motivo_es_valido_y_permite_resubir(cliente, usuario_prueba, pedido_aceptado_recojo, app):
+    """El motivo al rechazar un comprobante es OPCIONAL y el cliente puede subir uno nuevo luego."""
+    pid = pedido_aceptado_recojo["pedido_id"]
+    token = pedido_aceptado_recojo["token"]
+
+    with app.app_context():
+        comp = ejecutar_retornando(
+            "INSERT INTO comprobante_pago (pedido_id, contenido, tipo_mime, bytes) VALUES (%s, %s, 'image/jpeg', 10) RETURNING comprobante_id",
+            (pid, b"bytes_yape")
+        )
+    cid = comp["comprobante_id"]
+
+    cliente.post("/auth/login", data={"correo": "admin_test@quero.pe", "password": "clave123"})
+    resp = cliente.post(f"/staff/comprobante/{cid}/rechazar", data={"motivo": ""}, follow_redirects=True)
+    assert resp.status_code == 200
+
+    with app.app_context():
+        comp_act = consultar_uno("SELECT estado, motivo_rechazo FROM comprobante_pago WHERE comprobante_id = %s", (cid,))
+    assert comp_act["estado"] == "rechazado"
+    assert comp_act["motivo_rechazo"] is None
+
+    # Ahora el cliente puede subir un nuevo comprobante
+    resp_subida = cliente.post(
+        f"/pedido/{token}/comprobante",
+        data={"comprobante": (_crear_imagen_bytes(), "nuevo.jpg"), "pagina_web": ""},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert resp_subida.status_code == 200
+    assert "verificando" in resp_subida.data.decode("utf-8").lower()
+
+
+def test_subida_rechaza_archivo_falso_jpg_y_limite_pendientes(cliente, pedido_aceptado_recojo):
+    """Rechaza un archivo que no es imagen aunque tenga .jpg y limita a 3 pendientes."""
+    token = pedido_aceptado_recojo["token"]
+
+    # 1. Falso .jpg
+    falso = io.BytesIO(b"no soy una imagen real")
+    resp_falso = cliente.post(
+        f"/pedido/{token}/comprobante",
+        data={"comprobante": (falso, "falso.jpg"), "pagina_web": ""},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert resp_falso.status_code == 200
+    assert "no es una imagen" in resp_falso.data.decode("utf-8").lower()
+
+    # 2. Subir 3 válidos y rechazar el 4to
+    for i in range(3):
+        resp_ok = cliente.post(
+            f"/pedido/{token}/comprobante",
+            data={"comprobante": (_crear_imagen_bytes(), f"ok_{i}.jpg"), "pagina_web": ""},
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        assert resp_ok.status_code == 200
+
+    resp_4to = cliente.post(
+        f"/pedido/{token}/comprobante",
+        data={"comprobante": (_crear_imagen_bytes(), "ok_4.jpg"), "pagina_web": ""},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert "3 comprobantes pendientes" in resp_4to.data.decode("utf-8").lower()
+
+
+def test_subida_mayor_5mb_responde_413(cliente, pedido_aceptado_recojo):
+    """Un archivo mayor a 5 MB recibe error 413 claro."""
+    token = pedido_aceptado_recojo["token"]
+    grande = io.BytesIO(b"x" * (5 * 1024 * 1024 + 1024))
+    resp = cliente.post(
+        f"/pedido/{token}/comprobante",
+        data={"comprobante": (grande, "gigante.jpg"), "pagina_web": ""},
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 413
+
+
+def test_cola_api_incluye_tiene_comprobante_y_ordena_primero(cliente, usuario_prueba, pedido_aceptado_recojo, app):
+    """En /api/v1/pedidos/cola, por_cobrar incluye tiene_comprobante y ordena primero los que tienen comprobante."""
+    pid_con = pedido_aceptado_recojo["pedido_id"]
+
+    with app.app_context():
+        plato = consultar_uno("SELECT plato_id, precio FROM plato WHERE disponible = TRUE AND activo = TRUE LIMIT 1")
+        p_sin = ejecutar_retornando(
+            """
+            INSERT INTO pedido (tipo, canal, estado, creado_en, aceptado_en)
+            VALUES ('local', 'staff', 'aceptado', now() - interval '1 hour', now() - interval '1 hour')
+            RETURNING pedido_id
+            """
+        )
+        pid_sin = p_sin["pedido_id"]
+        ejecutar(
+            "INSERT INTO detalle_pedido (pedido_id, plato_id, cantidad, precio_venta) VALUES (%s, %s, 1, %s)",
+            (pid_sin, plato["plato_id"], plato["precio"]),
+        )
+        ejecutar(
+            "INSERT INTO comprobante_pago (pedido_id, contenido, tipo_mime, bytes) VALUES (%s, %s, 'image/jpeg', 10)",
+            (pid_con, b"yape"),
+            commit=True,
+        )
+
+    try:
+        cliente.post("/auth/login", data={"correo": "admin_test@quero.pe", "password": "clave123"})
+        resp = cliente.get("/api/v1/pedidos/cola")
+        assert resp.status_code == 200
+        por_cobrar = resp.get_json()["datos"]["por_cobrar"]
+        ids = [p["pedido_id"] for p in por_cobrar]
+        assert pid_con in ids and pid_sin in ids
+        assert ids.index(pid_con) < ids.index(pid_sin)
+        item_con = next(p for p in por_cobrar if p["pedido_id"] == pid_con)
+        assert item_con["tiene_comprobante"] is True
+    finally:
+        with app.app_context():
+            ejecutar("DELETE FROM detalle_pedido WHERE pedido_id = %s", (pid_sin,))
+            ejecutar("DELETE FROM pedido WHERE pedido_id = %s", (pid_sin,), commit=True)
+
+
+def test_confirmar_pago_no_permite_pagar_de_mas(cliente, usuario_prueba, pedido_aceptado_recojo, app):
+    """No se puede registrar un pago adicional ni confirmar dos veces cuando ya está cobrado."""
+    pid = pedido_aceptado_recojo["pedido_id"]
+    cliente.post("/auth/login", data={"correo": "admin_test@quero.pe", "password": "clave123"})
+
+    cliente.post(f"/staff/pedido/{pid}/confirmar-comprobante", data={}, follow_redirects=True)
+    resp2 = cliente.post(f"/staff/pedido/{pid}/confirmar-comprobante", data={}, follow_redirects=True)
+    assert "completamente cobrado" in resp2.data.decode("utf-8").lower()
+
+    with app.app_context():
+        pagos = consultar_uno("SELECT count(*)::INT AS n FROM pago WHERE pedido_id = %s", (pid,))
+    assert pagos["n"] == 1
+
+
