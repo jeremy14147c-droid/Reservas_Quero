@@ -5,10 +5,12 @@ Configuración y arman los enlaces que usan las plantillas públicas.
 La fuente de verdad sigue siendo la tabla `config_local`.
 """
 from app.utils import (
+    ahora_local,
     enlace_whatsapp,
     formato_hora_12h,
     normalizar_telefono,
 )
+from datetime import datetime
 
 # Texto provisional mientras la dueña define su eslogan definitivo.
 # Es editable desde Administración > Configuración.
@@ -51,6 +53,31 @@ def validar_url_segura(valor, etiqueta):
     return texto
 
 
+def esta_abierto_ahora(config, ahora=None):
+    """Función pura (Fase 3.8): el local está abierto solo si la dueña lo
+    activó Y la hora actual cae dentro de [apertura, cierre).
+
+    `ahora` se recibe como parámetro para poder probarla sin base de datos.
+    Si falta el horario configurado, manda únicamente el interruptor.
+    """
+    config = config or {}
+    if not config.get("abierto"):
+        return False
+
+    apertura = config.get("hora_apertura")
+    cierre = config.get("hora_cierre")
+    if not apertura or not cierre:
+        return True
+    if isinstance(apertura, str):
+        apertura = datetime.strptime(apertura[:5], "%H:%M").time()
+    if isinstance(cierre, str):
+        cierre = datetime.strptime(cierre[:5], "%H:%M").time()
+
+    ahora = ahora or ahora_local()
+    hora_actual = ahora.time().replace(second=0, microsecond=0)
+    return apertura <= hora_actual < cierre
+
+
 def construir_marca(config):
     """Arma el diccionario `marca` que reciben las plantillas públicas.
 
@@ -70,7 +97,7 @@ def construir_marca(config):
     return {
         "nombre": (config.get("nombre_local") or "Quero Gastrobar").strip(),
         "eslogan": (config.get("eslogan") or ESLOGAN_POR_DEFECTO).strip(),
-        "abierto": bool(config.get("abierto", True)),
+        "abierto": esta_abierto_ahora(config),
         "whatsapp_numero": numero,
         "whatsapp_url": enlace_whatsapp(numero, MENSAJE_WHATSAPP_POR_DEFECTO) if numero else None,
         "telefono_url": f"tel:+51{numero}" if numero else None,

@@ -19,8 +19,7 @@
                     </div>
                 {% endif %}
 
-                <form method="POST" action="{{ url_for('publico.reservar') }}"
-                      class="needs-validation" novalidate>
+                <form method="POST" action="{{ url_for('publico.reservar') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <!-- Campo trampa (honeypot): invisible para personas -->

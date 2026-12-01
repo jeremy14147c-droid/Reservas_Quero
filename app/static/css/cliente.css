@@ -515,7 +515,7 @@ body.pagina-cliente {
 /* Barra de chips de categorías con scroll lateral */
 .barra-categorias-sticky {
     position: sticky;
-    top: 72px; /* Debajo de cabecera-cliente */
+    top: var(--alto-cabecera, 72px); /* Altura real medida por JS (Fase 3.8) */
     z-index: 1020;
     background: rgba(250, 247, 242, 0.98);
     backdrop-filter: blur(8px);
@@ -756,9 +756,27 @@ body.pagina-cliente {
 }
 
 @media (min-width: 768px) {
-    .offcanvas-pedido {
+    /* Fase 3.8: en escritorio el carrito se abre a la derecha (la clase
+       offcanvas-md-end no existe en Bootstrap 5.3). */
+    .offcanvas-pedido.offcanvas-bottom {
+        top: 0;
+        bottom: 0;
+        left: auto;
+        right: 0;
+        height: 100vh;
+        max-width: 520px;
+        transform: translateX(100%);
         border-radius: 0;
     }
+    .offcanvas-pedido.offcanvas-bottom.show {
+        transform: none;
+    }
+}
+
+/* La barra "Ver pedido" ocupa la parte inferior: el botón de WhatsApp
+   sube para no taparla (Fase 3.8). */
+.pagina-pedir .boton-whatsapp-flotante {
+    bottom: 6.5rem;
 }
 
 .item-carrito-fila {

@@ -119,7 +119,7 @@
                             <input class="form-check-input switch-disponible" type="checkbox" role="switch"
                                    id="switch-{{ p.plato_id }}" data-id="{{ p.plato_id }}"
                                    {{ 'checked' if p.disponible else '' }} data-requiere-conexion>
-                            <label class="form-check-label small fw-semibold ms-1 d-block" id="label-{{ p.plato_id }}" for="switch-{{ p.plato_id }}">
+                            <label class="form-check-label small fw-semibold ms-1 d-block text-nowrap" id="label-{{ p.plato_id }}" for="switch-{{ p.plato_id }}">
                                 {{ 'Disponible' if p.disponible else 'Agotado' }}
                             </label>
                         </div>

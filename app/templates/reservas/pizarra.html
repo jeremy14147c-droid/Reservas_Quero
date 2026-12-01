@@ -273,7 +273,11 @@ function sonarAviso() {
 }
 
 /* ---------------- carga y pintado ---------------- */
+let refrescando = false;
 async function refrescar() {
+    // No lanzar otra consulta si la anterior sigue en curso (Fase 3.8).
+    if (refrescando) return;
+    refrescando = true;
     const fecha = inputFecha.value;
     const esHoy = (fecha === hoyIso);
     if (contenedorVerPasadas) {
@@ -293,6 +297,8 @@ async function refrescar() {
     } catch (e) {
         // El banner "Sin conexión" aparece solo (main.js); aquí avisamos por si el servidor falló
         estadoCarga.innerHTML = '<i class="bi bi-exclamation-triangle text-danger me-1"></i>Sin datos';
+    } finally {
+        refrescando = false;
     }
 }
 

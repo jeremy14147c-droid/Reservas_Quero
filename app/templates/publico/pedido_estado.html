@@ -137,6 +137,9 @@
 
 {% block scripts %}
 <script>
+    // El pedido ya quedó registrado en el servidor: recién aquí vaciamos el
+    // carrito guardado (Fase 3.8). Antes se borraba al enviar el formulario.
+    try { sessionStorage.removeItem('quero_carrito_v1'); } catch (e) {}
     // Se refresca sola cada 15 s: siempre datos frescos, nada en caché.
     setTimeout(function () { window.location.reload(); }, 15000);
 </script>

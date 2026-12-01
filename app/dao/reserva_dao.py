@@ -51,10 +51,10 @@ class ReservaDAO:
             """
             INSERT INTO reserva (
                 codigo, cliente_id, fecha, hora, cantidad_personas,
-                nota, estado, excede_cupo
+                nota, estado, canal, excede_cupo, creado_por
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            RETURNING reserva_id, codigo, token, fecha, hora, cantidad_personas, estado, excede_cupo, creado_en
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING reserva_id, codigo, token, fecha, hora, cantidad_personas, estado, canal, excede_cupo, creado_por, creado_en
             """,
             (
                 datos["codigo"],
@@ -64,7 +64,9 @@ class ReservaDAO:
                 datos["cantidad_personas"],
                 datos.get("nota"),
                 datos["estado"],
-                datos.get("excede_cupo", False)
+                datos.get("canal", "staff"),
+                datos.get("excede_cupo", False),
+                datos.get("creado_por"),
             )
         )
 

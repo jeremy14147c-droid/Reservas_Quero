@@ -39,9 +39,9 @@ def cargar_usuario(personal_id, dao=None):
     try:
         fila = dao.buscar_por_id(int(personal_id))
         if fila and fila["activo"]:
-            # Validar versión de sesión: si no coincide con la guardada en la cookie, revocar
+            # Validar versión de sesión: si falta o no coincide con la guardada en BD, revocar
             sesion_v = session.get("sesion_version")
-            if sesion_v is not None and sesion_v != fila.get("sesion_version", 1):
+            if sesion_v is None or sesion_v != fila.get("sesion_version", 1):
                 return None
             return UsuarioStaff(fila)
     except Exception:
