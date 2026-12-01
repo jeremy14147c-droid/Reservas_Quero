@@ -119,8 +119,8 @@
             .catch(() => alert('Sin conexión con el servidor.'));
     }
     function rechazar() {
-        const motivo = prompt('Motivo del rechazo (obligatorio):');
-        if (!motivo || !motivo.trim()) return;
+        if (!confirm('¿Rechazar esta solicitud?')) return;
+        const motivo = prompt('Motivo del rechazo (opcional, deja vacío si no):') || '';
         accion('{{ url_for("api.rechazar_reserva", reserva_id=reserva.reserva_id) }}', { motivo: motivo.trim() })
             .catch(() => alert('Sin conexión con el servidor.'));
     }

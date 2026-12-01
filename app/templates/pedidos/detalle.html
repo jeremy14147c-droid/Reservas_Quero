@@ -224,7 +224,7 @@
     </div>
 </div>
 
-<!-- Modal: rechazar (motivo obligatorio) -->
+<!-- Modal: rechazar (el motivo es opcional) -->
 <div class="modal fade" id="modalRechazar" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -233,7 +233,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <label class="form-label fw-semibold">Motivo (se le informa al cliente) *</label>
+                <label class="form-label fw-semibold">Motivo (opcional, se le informa al cliente)</label>
                 <input type="text" id="motivo-rechazo" class="form-control" maxlength="200"
                        placeholder="Ej. quedó cerrado el estacionamiento...">
             </div>
@@ -337,13 +337,13 @@
     function aceptarPedido(id) { accionD('/api/v1/pedidos/' + id + '/aceptar'); }   // recarga y el modal de pago aparece en el nuevo estado
     function rechazarDesdeModal() {
         const motivo = document.getElementById('motivo-rechazo').value.trim();
-        if (!motivo) { alert('El motivo es obligatorio.'); return; }
         bootstrap.Modal.getInstance(document.getElementById('modalRechazar')).hide();
         accionD('/api/v1/pedidos/' + PEDIDO_ID + '/rechazar', { motivo: motivo });
     }
     function rechazarPedido(id) {
-        const motivo = prompt('Motivo del rechazo (obligatorio):');
-        if (motivo && motivo.trim()) accionD('/api/v1/pedidos/' + id + '/rechazar', { motivo: motivo.trim() });
+        if (!confirm('¿Rechazar este pedido?')) return;
+        const motivo = prompt('Motivo del rechazo (opcional, deja vacío si no):') || '';
+        accionD('/api/v1/pedidos/' + id + '/rechazar', { motivo: motivo.trim() });
     }
     function cancelarPedido(id) {
         if (confirm('¿Cancelar este pedido?')) accionD('/api/v1/pedidos/' + id + '/cancelar');

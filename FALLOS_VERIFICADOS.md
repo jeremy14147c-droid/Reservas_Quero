@@ -3,7 +3,14 @@
 Los documentos `fallosEncontradosQuero.docx` y `fallosAPPQuero.docx` mezclan hallazgos de versiones distintas del sitio desplegado. Esta tabla separa lo que se **comprobó leyendo el código de `main`** (lo desplegado) de lo que **no se pudo comprobar**.
 Nada de esto se ejecutó en el navegador: la Fase 3.8 debe reproducir cada punto antes de corregirlo. Si ya no ocurre, se anota "ya resuelto" y no se toca.
 
-## A. Confirmados en el código (corregir en la Fase 3.8)
+## Estado tras la Fase 3.8 (01/12/2026)
+Los puntos **A1 a A7** están **corregidos** en `main` y cubiertos por `tests/test_fase3_8.py` / `tests/unidad/test_marca_horario.py`:
+canal y `creado_por` se guardan (el tope web funciona), bootstrap solo crea cuentas si no hay admin activo, cookie sin `sesion_version` se rechaza, carrito se limpia al confirmar el servidor,
+acordeón permite varias categorías, offcanvas usa CSS propio y la barra sticky mide la cabecera real, validación visible sin `novalidate` y favicon/pie corregidos.
+De la sección **B** se corrigieron además: botón flotante de WhatsApp sobre la barra del carrito, "Disponible" sin partirse, "Abierto ahora" según horario, doble envío del pedido local y refresco de la pizarra sin solaparse.
+Quedan como cosméticos/no reproducidos los puntos de las secciones D y E.
+
+## A. Confirmados en el código (corregidos en la Fase 3.8)
 | # | Fallo | Evidencia | Gravedad |
 |---|---|---|---|
 | 1 | El tope de reservas web por teléfono (`max_reservas_web_por_telefono`) no funciona | `ReservaDAO.insertar` no guarda `canal` ni `creado_por`; `schema.sql` pone `canal DEFAULT 'staff'`; la vista `v_cliente_actividad_24h` cuenta solo `canal='web'` y siempre da 0 | Alta |
