@@ -9,6 +9,8 @@ from app.auth.decoradores import requiere_rol
 from app.servicios import carta as servicio_carta
 from app.servicios import reservas as servicio_reservas
 from app.servicios import pedidos as servicio_pedidos
+from app.servicios import sin_reserva as servicio_sin_reserva
+from app.auth.usuario import obtener_usuario_actual
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -154,7 +156,33 @@ def reservas_dia():
         "pendientes": [_serializar_reserva(r) for r in pizarra["pendientes"]],
         "franjas_ocultas": pizarra.get("franjas_ocultas", 0),
         "ver_pasadas": pizarra.get("ver_pasadas", False),
+        "sin_reserva_ahora": servicio_sin_reserva.total_actual(),
     })
+
+
+@api_bp.route("/sin-reserva/sumar", methods=["POST"])
+@requiere_rol("admin", "empleado")
+def sumar_sin_reserva():
+    """Suma personas que llegaron sin reservar y ocupan mesa ahora."""
+    datos = request.get_json(silent=True) or {}
+    usuario = obtener_usuario_actual()
+    try:
+        total = servicio_sin_reserva.sumar(datos.get("personas"), personal_id=getattr(usuario, "id", None))
+        return respuesta_ok({"sin_reserva_ahora": total})
+    except ValueError as e:
+        return respuesta_error("ERROR_NEGOCIO", str(e), 400)
+
+
+@api_bp.route("/sin-reserva/restar", methods=["POST"])
+@requiere_rol("admin", "empleado")
+def restar_sin_reserva():
+    """Quita personas del grupo sin reserva vigente más reciente."""
+    datos = request.get_json(silent=True) or {}
+    try:
+        resultado = servicio_sin_reserva.restar(datos.get("personas"))
+        return respuesta_ok({"sin_reserva_ahora": resultado["total"], "quitadas": resultado["quitadas"]})
+    except ValueError as e:
+        return respuesta_error("ERROR_NEGOCIO", str(e), 400)
 
 
 @api_bp.route("/reservas/<int:reserva_id>", methods=["GET"])

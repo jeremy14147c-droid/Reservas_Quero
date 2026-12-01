@@ -154,6 +154,21 @@ CREATE UNIQUE INDEX ux_reserva_cliente_fecha_hora
   ON reserva (cliente_id, fecha, hora)
   WHERE estado IN ('pendiente','confirmada','llego');
 
+-- ---------- Ocupación de gente SIN reserva (Fase 3.10) ----------
+-- Grupos que llegan sin reservar; cuentan para el aforo mientras dure su estadía.
+-- No guardan datos personales: solo cuántas personas y desde/hasta.
+-- Se usa la hora LOCAL de Lima (sin zona) igual que reserva.fecha + reserva.hora,
+-- para no depender de la zona horaria de la sesión de PostgreSQL.
+CREATE TABLE ocupacion_sin_reserva (
+  ocupacion_id  INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  personas      INT NOT NULL CHECK (personas > 0),
+  desde         TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'America/Lima'),
+  hasta         TIMESTAMP NOT NULL,
+  creado_por    INT NULL REFERENCES personal (personal_id),
+  CHECK (hasta > desde)
+);
+CREATE INDEX ix_ocupacion_sin_reserva_vigente ON ocupacion_sin_reserva (desde, hasta);
+
 -- ---------- Pedido ----------
 -- Los pedidos NO se limitan por aforo ni mesas.
 CREATE TABLE pedido (
@@ -320,12 +335,19 @@ LANGUAGE sql STABLE AS $$
     WHERE r.fecha = p_fecha
       AND r.estado IN ('confirmada','llego')
       AND r.reserva_id IS DISTINCT FROM p_excluir_reserva
+    UNION ALL
+    SELECT NULL::INT, o.personas,
+           o.desde, o.hasta,
+           CEIL(o.personas::numeric / c.personas_por_mesa)::INT
+    FROM ocupacion_sin_reserva o, c
+    WHERE o.desde < (p_fecha + c.hora_cierre)
+      AND o.hasta > (p_fecha + c.hora_apertura)
   ),
   carga AS (
     SELECT b.b_ini, b.b_fin,
            COUNT(a.reserva_id)::INT                 AS reservas,
            COALESCE(SUM(a.cantidad_personas), 0)::INT AS personas,
-           COALESCE(SUM(a.mesas_req), 0)::INT         AS mesas
+           COALESCE(SUM(a.mesas_req), 0)::INT AS mesas
     FROM bloques b
     LEFT JOIN activas a ON a.ini < b.b_fin AND a.fin > b.b_ini
     GROUP BY b.b_ini, b.b_fin

@@ -53,6 +53,8 @@
     .bfh-confirmada { background: #d1e7dd; color: #0f5132; }
     .bfh-cancelada { background: #e2e3e5; color: #41464b; }
     .menu-acciones .dropdown-menu { min-width: 210px; }
+    /* Fase 3.10: botones de gente sin reserva con área táctil cómoda */
+    .boton-sin-reserva { min-width: 48px; min-height: 44px; }
 </style>
 {% endblock %}
 
@@ -89,6 +91,27 @@
         <span id="estado-carga" class="text-muted small ms-auto" data-fecha="{{ fecha_sel }}">
             <i class="bi bi-arrow-repeat me-1"></i>Sincronizando...
         </span>
+    </div>
+</div>
+
+<!-- Fase 3.10: gente SIN reserva que ocupa mesa ahora (solo aplica al día de hoy) -->
+<div class="card shadow-sm border-0 mb-3 d-none" id="contador-sin-reserva">
+    <div class="card-body p-2 d-flex flex-wrap align-items-center gap-2">
+        <div class="me-auto">
+            <strong><i class="bi bi-people me-1"></i>Sin reserva ahora</strong>
+            <span class="badge bg-secondary ms-1" id="sin-reserva-total">0</span>
+            <span class="text-muted small d-block">Personas que entraron sin reservar y ocupan mesa.</span>
+        </div>
+        <div class="d-flex gap-1 flex-wrap">
+            <button class="btn btn-outline-success fw-bold boton-sin-reserva" data-requiere-conexion
+                    onclick="cambiarSinReserva(1)" title="Sumar 1 persona sin reserva">+1</button>
+            <button class="btn btn-outline-success fw-bold boton-sin-reserva" data-requiere-conexion
+                    onclick="cambiarSinReserva(2)" title="Sumar 2 personas sin reserva">+2</button>
+            <button class="btn btn-outline-success fw-bold boton-sin-reserva" data-requiere-conexion
+                    onclick="cambiarSinReserva(4)" title="Sumar 4 personas sin reserva">+4</button>
+            <button class="btn btn-outline-danger fw-bold boton-sin-reserva" data-requiere-conexion
+                    onclick="cambiarSinReserva(-1)" title="Quitar 1 persona sin reserva">&minus;1</button>
+        </div>
     </div>
 </div>
 
@@ -288,6 +311,9 @@ async function refrescar() {
     if (contenedorVerPasadas) {
         contenedorVerPasadas.classList.toggle('d-none', !esHoy);
     }
+    // El contador de gente sin reserva es "ahora": solo tiene sentido para hoy.
+    const contadorSinReserva = document.getElementById('contador-sin-reserva');
+    if (contadorSinReserva) contadorSinReserva.classList.toggle('d-none', !esHoy);
     const verPasadas = esHoy && chkVerPasadas && chkVerPasadas.checked;
     estadoCarga.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Sincronizando...';
     try {
@@ -310,6 +336,24 @@ async function refrescar() {
 function pintar() {
     pintarPendientes();
     pintarFranjas();
+    pintarSinReserva();
+}
+
+/* ---------------- gente sin reserva (Fase 3.10) ---------------- */
+function pintarSinReserva() {
+    const total = document.getElementById('sin-reserva-total');
+    if (total) total.textContent = datosDia.sin_reserva_ahora || 0;
+}
+
+async function cambiarSinReserva(personas) {
+    const url = personas > 0 ? '/api/v1/sin-reserva/sumar' : '/api/v1/sin-reserva/restar';
+    const r = await api(url, { personas: Math.abs(personas) });
+    if (!r.cuerpo.ok) {
+        mostrarAviso(r.cuerpo.error ? r.cuerpo.error.mensaje : 'No se pudo actualizar.', true);
+        return;
+    }
+    mostrarAviso('Sin reserva: ' + r.cuerpo.datos.sin_reserva_ahora + ' personas ahora.');
+    refrescar();
 }
 
 /* ---------------- solicitudes pendientes ---------------- */
