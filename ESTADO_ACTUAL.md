@@ -4,14 +4,14 @@ Archivo para el equipo y el agente. Si algo contradice a otro documento del repo
 **La entrega del proyecto final es el 02/12/2026.** Hasta entonces manda la sección 2 (prioridades) de este archivo.
 
 ## 1. Dónde estamos (verificado contra `git` y el código)
-- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1 y S2 (116 pruebas en verde al cierre de la 3.6)
+- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1, S2, 3.7, 3.8, 3.9 y la Fase 4 recortada (**144 pruebas en verde**)
   más tres commits `apoyo` posteriores (arreglos en `reservar.html`, `pedir.html` y `base_cliente.html`: cambio de fecha por GET, horas sin segundos, `esc()` en el carrito).
-- **Fase 3.7 (pago con comprobante) = EN CURSO en la rama `fase-3-7`, NO desplegada.** Tiene ya: `servicios/archivos.py` (Pillow), `dao/comprobante_dao.py`, rutas de subida y de vista, botones del detalle
-  ("Confirmar pago y enviar a cocina", "Cobrar en efectivo", "Rechazar comprobante"), comando `limpiar-comprobantes`, migración `007_comprobante_pago.sql` y 7 pruebas en `tests/test_fase3_7.py`.
-  Su último commit dice "avance todavía no completado": hay que correr la suite, cerrar lo que falte (ver Fase 3.7 en `PROMPTS_POR_FASE.md`) e integrarla.
-  **Ojo:** la rama NO tiene los 3 commits `apoyo` de `main`; hay que traer `main` a la rama antes de integrar.
-- **Fase 4 (instalable, impresión de prueba, demo, README) NO está hecha**, aunque el README diga "PWA": no existen `manifest.webmanifest`, service worker, `/staff/imprimir/prueba` ni `manage.py cargar-demo`.
-  El README debe corregirse para no afirmar lo que el código no demuestra (AGENTS.md 14.9).
+- **Fase 3.7 (pago con comprobante) = INTEGRADA en `main`** (rama `fase-3-7` fusionada). Incluye subida con Pillow, retención, botón único de confirmación, motivo de rechazo OPCIONAL y pruebas de comprobantes.
+- **Fase 3.8 (correcciones verificadas) = INTEGRADA en `main`**: `canal`/`creado_por` se guardan (tope web funciona), bootstrap solo crea cuentas si no hay admin, cookie sin `sesion_version` se rechaza, carrito se limpia al confirmar el servidor, acordeón multi-categoría, offcanvas derecho en escritorio, validación visible, favicon y "Abierto ahora" por horario.
+- **Fase 3.9 = INTEGRADA en `main`**: `config_local.max_personas_reserva` (migración 008, por defecto 15), rechazo sin motivo en reservas y pedidos, botones "Rechazar todas (N)" con endpoints API, fecha/hora resaltadas. **Aplicar la 008 en Neon antes de desplegar.**
+- **Fase 4 recortada = HECHA en lo esencial**: `manifest.webmanifest` + íconos + service worker sin caché, `/staff/imprimir/prueba`, `manage.py cargar-demo`, README real. Suite: **144 pruebas en verde**.
+- **Pendiente antes de la entrega:** desplegar `main` (ejecutar migración 008 en Neon), probar en el navegador el recorrido completo, actualizar manuales/video y los documentos de defensa (conteo de pruebas y trabajo futuro). Fases 3.10 a 3.12 quedan como opcionales según `ESTADO_ACTUAL.md`.
+- **Fase 4 (instalable, impresión de prueba, demo, README) = HECHA**: existen `manifest.webmanifest`, service worker sin caché, `/staff/imprimir/prueba` y `manage.py cargar-demo`; el README ya no afirma nada que el código no demuestre.
 - Después de cada fase se debe aplicar la migración nueva en **Neon** (la base de producción) antes de desplegar; si no, la página falla en producción aunque las pruebas locales pasen.
 
 ## 2. Prioridades hasta la entrega (decisión del 01/12/2026)
@@ -20,13 +20,13 @@ Esos tres puntos quedan documentados como **trabajo futuro** y no se mencionan c
 
 | Prioridad | Fase | Qué | Estado |
 |---|---|---|---|
-| 1 (obligatoria) | 3.7 | Terminar pago con comprobante, probar e integrar a `main` | En curso |
-| 2 (obligatoria) | 3.8 | Correcciones verificadas (ver `FALLOS_VERIFICADOS.md`) | Pendiente |
-| 3 (obligatoria) | 3.9 | Máximo de personas por reserva web, rechazar sin motivo obligatorio, "Rechazar todas", fecha y hora resaltadas | Pendiente |
+| 1 (obligatoria) | 3.7 | Terminar pago con comprobante, probar e integrar a `main` | Hecha |
+| 2 (obligatoria) | 3.8 | Correcciones verificadas (ver `FALLOS_VERIFICADOS.md`) | Hecha |
+| 3 (obligatoria) | 3.9 | Máximo de personas por reserva web, rechazar sin motivo obligatorio, "Rechazar todas", fecha y hora resaltadas | Hecha |
 | 4 (si hay tiempo) | 3.10 | Contador de gente SIN reserva (aforo en sala) | Pendiente |
 | 5 (si hay tiempo) | 3.11 | Interfaz más simple y gestos en celular (deslizar, mantener presionado) | Pendiente |
 | 6 (solo si sobra) | 3.12 | Días de atención: activar/desactivar días en vista semanal | Pendiente |
-| 7 (obligatoria) | 4 recortada | `manifest` + íconos, `/staff/imprimir/prueba`, `cargar-demo`, README real, manuales y video | Pendiente |
+| 7 (obligatoria) | 4 recortada | `manifest` + íconos, `/staff/imprimir/prueba`, `cargar-demo`, README real, manuales y video | Hecha (falta video) |
 
 Regla: **no se empieza una fase sin haber probado e integrado la anterior**. Si el tiempo se acaba, se corta por abajo (3.12, 3.11, 3.10) y se entrega con lo que esté estable en `main`.
 Siempre debe quedar un `main` que funcione: nunca integrar una fase con pruebas en rojo el día de la entrega.

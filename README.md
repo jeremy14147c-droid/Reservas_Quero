@@ -77,8 +77,9 @@ python manage.py crear-admin
 ### Paso 7: Ejecutar las pruebas automatizadas
 Para comprobar que la base de datos, las funciones de ocupación y los endpoints responden correctamente:
 ```bash
-pytest
+.venv\Scripts\python.exe -m pytest -q
 ```
+La suite completa debe quedar en verde (144 pruebas al cierre de la Fase 3.9).
 
 ### Paso 8: Iniciar el servidor web de desarrollo
 ```bash
@@ -86,9 +87,42 @@ flask --app manage run --debug
 ```
 Abre en tu navegador: [http://localhost:5000](http://localhost:5000)
 
+### Paso 9 (opcional): Datos de demostración
+```bash
+python manage.py cargar-demo
+```
+Agrega reservas en varias franjas (una excedida) y pedidos en todos los estados. Todo lleva el prefijo `DEMO`; **no borra ni modifica datos reales** y no se vuelve a ejecutar si ya existen.
+
 ---
 
-## 4. Roles y Cuentas del Sistema
+## 4. Migraciones (también en Neon antes de desplegar)
+Las bases creadas con `schema.sql` ya incluyen todo. Para una base existente aplica en orden los scripts de `migraciones/`:
+```bash
+psql "$DATABASE_URL" -f migraciones/001_duracion_por_grupo.sql
+# ... 002 a 007 ...
+psql "$DATABASE_URL" -f migraciones/008_max_personas_reserva.sql
+```
+En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica la 008 antes de desplegar** la Fase 3.9; si falta, la web falla al leer `max_personas_reserva`.
+Los scripts son repetibles (`IF NOT EXISTS`), así que no hay problema si se ejecutan dos veces.
+
+---
+
+## 5. Instalable como app (PWA)
+`manifest.webmanifest`, íconos en `static/img/` y un service worker mínimo (`static/sw.js`) permiten **instalar** la web desde Chrome/Edge. El service worker **no guarda datos en caché**: todas las pantallas operativas piden datos frescos al servidor y sin conexión no se opera.
+
+---
+
+## 6. Configurar la tiquetera (niveles 1 y 2)
+Resumen de `GUIA_IMPRESION.md`:
+1. **Nivel 1 (manual):** los botones "Imprimir" y "Reimprimir" abren el ticket y el diálogo del navegador.
+2. **Nivel 2 (sin diálogo):** en el equipo de la tiquetera abre Chrome o Edge con `--kiosk-printing` y deja la tiquetera como impresora predeterminada. La casilla "Imprimir al pasar a cocina" viene apagada; actívala en **un solo equipo** (cocina o caja) para no duplicar tickets.
+3. Calibra el ancho en `/staff/imprimir/prueba` (80 mm por defecto; botón para alternar a 58 mm).
+
+La **impresión automática desde el servidor** (agente local) es trabajo futuro y no está implementada.
+
+---
+
+## 7. Roles y cuentas del sistema
 | Rol | Acceso | Modo de acceso |
 |---|---|---|
 | **Público (Cliente)** | Inicio, reservar mesa, realizar pedido de recojo y seguimiento con token. | Sin cuenta ni contraseña (invitado). |
@@ -97,7 +131,7 @@ Abre en tu navegador: [http://localhost:5000](http://localhost:5000)
 
 ---
 
-## 5. Comportamiento Sin Conexión
+## 8. Comportamiento sin conexión
 El sistema **no opera offline**. Si se corta la conexión a internet o falla la comunicación con el servidor, la aplicación:
 1. Muestra un banner superior permanente: *"Sin conexión: no se puede operar"*.
 2. Bloquea de inmediato todos los botones y acciones operativas (`data-requiere-conexion`) para proteger la integridad de los datos.

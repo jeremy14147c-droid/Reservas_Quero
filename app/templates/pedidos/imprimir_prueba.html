@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Imprimir prueba{% endblock %}
+{% block estilos %}
+<style>
+    :root { --ticket-ancho: 80mm; }
+    .hoja-prueba { background: #fff; color: #000; width: var(--ticket-ancho); margin: 1rem auto; padding: 4mm; font-family: "Courier New", monospace; font-size: 12px; }
+    .hoja-prueba.ancho-58 { --ticket-ancho: 58mm; width: var(--ticket-ancho); }
+    .etiqueta-grande { text-align: center; font-size: 22px; font-weight: bold; border-top: 2px dashed #000; border-bottom: 2px dashed #000; padding: 4px 0; margin: 6px 0; }
+    .linea { display: flex; justify-content: space-between; gap: 6px; }
+    @media print {
+        .no-imprimir { display: none !important; }
+        body { background: #fff; }
+        .hoja-prueba { margin: 0; border: none; }
+        @page { margin: 0; }
+    }
+</style>
+{% endblock %}
+{% block contenido %}
+<div class="container py-3">
+    <div class="no-imprimir mb-3">
+        <h1 class="h4 fw-bold">Ticket de prueba de la tiquetera</h1>
+        <p class="text-muted small mb-2">Imprime y mide el ancho. Si el texto se corta, cambia a 58 mm o ajusta los márgenes en el diálogo de impresión.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-dark" onclick="window.print()"><i class="bi bi-printer me-1"></i> Imprimir</button>
+            <button class="btn btn-outline-secondary" onclick="document.getElementById('hoja').classList.toggle('ancho-58')">Alternar 80 / 58 mm</button>
+            <a class="btn btn-outline-secondary" href="{{ url_for('pedidos.cola') }}">Volver a pedidos</a>
+        </div>
+    </div>
+
+    <div class="hoja-prueba" id="hoja">
+        <div class="text-center fw-bold">QUERO GASTROBAR</div>
+        <div class="text-center">Ticket de prueba</div>
+        <div class="text-center">Av. Inca Garcilaso de la Vega 54</div>
+        <div class="etiqueta-grande">PRUEBA</div>
+        <div class="linea"><span>Código</span><span>Q-PRUEBA</span></div>
+        <div class="linea"><span>Fecha</span><span>01/12/2026</span></div>
+        <div class="linea"><span>Hora</span><span>08:30 pm</span></div>
+        <div class="linea"><span>Personas</span><span>4</span></div>
+        <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+        <div class="linea"><span>2 × Ceviche personal</span><span>S/ 39.80</span></div>
+        <div class="linea fw-bold"><span>TOTAL</span><span>S/ 39.80</span></div>
+        <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+        <div class="text-center">El sabor del mar y lo criollo</div>
+        <div class="text-center">gracias por su visita</div>
+    </div>
+</div>
+{% endblock %}

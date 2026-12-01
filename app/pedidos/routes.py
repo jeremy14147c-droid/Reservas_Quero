@@ -58,6 +58,13 @@ def ticket(pedido_id):
     return render_template("pedidos/ticket.html", pedido=pedido, qr=generar_qr_data_url(url_detalle))
 
 
+@pedidos_bp.route("/imprimir/prueba")
+@requiere_rol("admin", "empleado")
+def imprimir_prueba():
+    """Ticket de prueba para calibrar la tiquetera (80 mm o 58 mm)."""
+    return render_template("pedidos/imprimir_prueba.html")
+
+
 @pedidos_bp.route("/comprobante/<int:comprobante_id>")
 @requiere_rol("admin", "empleado")
 def ver_comprobante(comprobante_id):

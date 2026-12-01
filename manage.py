@@ -98,5 +98,98 @@ def limpiar_comprobantes(dias):
     click.secho(f"Limpieza completada: se eliminaron {total} comprobante(s) antiguos (retención: {dias} días).", fg="green")
 
 
+@app.cli.command("cargar-demo")
+def cargar_demo():
+    """Agrega datos de demostración creíbles SIN borrar datos reales (Fase 4).
+
+    Todo lleva el prefijo DEMO y se ejecuta una sola vez (si ya existe, avisa).
+    """
+    from app.db import consultar_todos
+    from app.servicios.reservas import hoy
+    from datetime import timedelta
+
+    with app.app_context():
+        existe = consultar_uno("SELECT 1 FROM reserva WHERE nota = 'DEMO' LIMIT 1")
+        if existe:
+            click.secho("Los datos DEMO ya existen; no se agregó nada.", fg="yellow")
+            return
+
+        config = consultar_uno("SELECT * FROM config_local WHERE config_id = 1")
+        personal = consultar_uno("SELECT personal_id FROM personal WHERE activo = TRUE ORDER BY personal_id LIMIT 1")
+        plato = consultar_uno("SELECT plato_id, precio FROM plato WHERE activo = TRUE ORDER BY plato_id LIMIT 1")
+        if not config or not plato:
+            click.secho("Faltan configuración o platos: carga seed.sql antes.", fg="red")
+            return
+        creado_por = personal["personal_id"] if personal else None
+
+        # Clientes demo (teléfonos que empiezan en 9 y no chocan con clientes reales)
+        clientes = []
+        for i, nombre in enumerate(["DEMO Familia Ríos", "DEMO Grupo Torres", "DEMO Ana Quispe", "DEMO Carlos Vega"]):
+            telefono = f"99900000{i}"
+            fila = consultar_uno(
+                "INSERT INTO cliente (nombre, telefono, acepta_datos) VALUES (%s, %s, TRUE) "
+                "ON CONFLICT (telefono) DO UPDATE SET nombre = EXCLUDED.nombre "
+                "RETURNING cliente_id",
+                (nombre, telefono),
+            )
+            clientes.append(fila["cliente_id"])
+
+        manana = hoy() + timedelta(days=1)
+        apertura = config["hora_apertura"]
+        horas = []
+        for i in (1, 2, 3):
+            h = (apertura.hour * 60 + apertura.minute + i * config["franja_min"]) // 60
+            m = (apertura.hour * 60 + apertura.minute + i * config["franja_min"]) % 60
+            horas.append(f"{h:02d}:{m:02d}")
+
+        reservas = [
+            (clientes[0], manana, horas[0], 4, "confirmada", "staff"),
+            (clientes[1], manana, horas[1], 8, "llego", "staff"),
+            (clientes[2], manana, horas[2], 2, "pendiente", "web"),
+            (clientes[3], hoy(), apertura.strftime("%H:%M"), 50, "confirmada", "staff"),
+        ]
+        for i, (cliente_id, fecha, hora, pax, estado, canal) in enumerate(reservas):
+            ejecutar(
+                """INSERT INTO reserva (codigo, cliente_id, fecha, hora, cantidad_personas, nota,
+                                        estado, canal, creado_por, excede_cupo)
+                   VALUES (%s, %s, %s, %s, %s, 'DEMO', %s, %s, %s, %s)""",
+                (f"Q-DEMO{i + 1}", cliente_id, fecha, hora, pax, estado, canal,
+                 creado_por if canal == "staff" else None, i == 3),
+                commit=True,
+            )
+
+        # Pedidos demo en todos los estados
+        estados = ["pendiente", "aceptado", "en_preparacion", "listo", "entregado"]
+        for i, estado in enumerate(estados):
+            tipo = "recojo" if i % 2 == 0 else "local"
+            fila = consultar_uno(
+                """INSERT INTO pedido (cliente_id, tipo, canal, estado, mesa_referencia, nota, creado_por,
+                                       aceptado_en, preparacion_en, listo_en, entregado_en)
+                   VALUES (%s, %s, %s, %s, %s, 'DEMO', %s,
+                           CASE WHEN %s <> 'pendiente' THEN now() - interval '20 min' END,
+                           CASE WHEN %s IN ('en_preparacion','listo','entregado') THEN now() - interval '15 min' END,
+                           CASE WHEN %s IN ('listo','entregado') THEN now() - interval '5 min' END,
+                           CASE WHEN %s = 'entregado' THEN now() END)
+                   RETURNING pedido_id""",
+                (clientes[i % len(clientes)], tipo, "web" if tipo == "recojo" else "staff", estado,
+                 None if tipo == "recojo" else f"Mesa {i + 1}", creado_por,
+                 estado, estado, estado, estado),
+            )
+            ejecutar(
+                "INSERT INTO detalle_pedido (pedido_id, plato_id, cantidad, precio_venta, nota) "
+                "VALUES (%s, %s, 2, %s, 'DEMO')",
+                (fila["pedido_id"], plato["plato_id"], plato["precio"]),
+                commit=True,
+            )
+            if estado != "pendiente" and creado_por:
+                ejecutar(
+                    "INSERT INTO pago (pedido_id, monto, medio, confirmado_por) VALUES (%s, %s, 'efectivo', %s)",
+                    (fila["pedido_id"], float(plato["precio"]) * 2, creado_por),
+                    commit=True,
+                )
+
+    click.secho("Datos DEMO agregados: 4 reservas (incluye una excedida) y 5 pedidos en todos los estados.", fg="green")
+
+
 if __name__ == "__main__":
     app.cli()
