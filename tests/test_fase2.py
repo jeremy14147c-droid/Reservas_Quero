@@ -220,7 +220,9 @@ def test_reserva_duplicada_mensaje_claro(app, limpiar_reservas_f2):
 
 def test_api_reservas_dia_formato(cliente, usuario_prueba):
     cliente.post("/auth/login", data={"correo": "admin_test@quero.pe", "password": "clave123"})
-    resp = cliente.get("/api/v1/reservas/dia")
+    # Se consulta un día futuro: para HOY la pizarra oculta las franjas ya terminadas
+    # y el test fallaría al final del día sin que la API esté mal.
+    resp = cliente.get(f"/api/v1/reservas/dia?fecha={_fecha_valida().isoformat()}")
     assert resp.status_code == 200
     datos = resp.get_json()["datos"]
     assert "fecha" in datos and "franjas" in datos and "pendientes" in datos
