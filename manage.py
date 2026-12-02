@@ -98,6 +98,98 @@ def limpiar_comprobantes(dias):
     click.secho(f"Limpieza completada: se eliminaron {total} comprobante(s) antiguos (retención: {dias} días).", fg="green")
 
 
+@app.cli.command("verificar-bd")
+def verificar_bd():
+    """Comprueba que la base tenga todas las tablas, columnas, vistas y funciones
+    que el codigo necesita. Util antes de desplegar (por ejemplo, contra Neon).
+    """
+    from app.db import consultar_todos
+
+    tablas = [
+        "categoria", "plato", "cliente", "personal", "reserva", "pedido",
+        "detalle_pedido", "pago", "comprobante_pago", "ocupacion_sin_reserva",
+        "intento_login",
+    ]
+    columnas = [
+        ("config_local", "max_personas_reserva"),
+        ("config_local", "anticipacion_min_min"),
+        ("config_local", "porcentaje_reservable"),
+        ("config_local", "yape_numero"),
+        ("config_local", "mensaje_pago"),
+        ("personal", "sesion_version"),
+        ("reserva", "canal"),
+        ("reserva", "creado_por"),
+        ("reserva", "excede_cupo"),
+        ("reserva", "hora_anterior"),
+        ("pedido", "canal"),
+        ("pedido", "creado_por"),
+        ("pedido", "motivo_rechazo"),
+        ("pedido", "token"),
+        ("comprobante_pago", "motivo_rechazo"),
+    ]
+    vistas = ["v_pedido_resumen", "v_cliente_actividad_24h"]
+    funciones = ["fn_carga_dia", "fn_hay_cupo", "fn_duracion_estadia"]
+
+    with app.app_context():
+        existentes = {
+            fila["nombre"]
+            for fila in consultar_todos(
+                "SELECT table_name AS nombre FROM information_schema.tables "
+                "WHERE table_schema = 'public'"
+            )
+        }
+        columnas_db = {
+            (fila["table_name"], fila["column_name"])
+            for fila in consultar_todos(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_schema = 'public'"
+            )
+        }
+        funciones_db = {
+            fila["proname"]
+            for fila in consultar_todos(
+                "SELECT DISTINCT p.proname FROM pg_proc p "
+                "JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'"
+            )
+        }
+
+    faltantes = []
+    click.echo("Revisando la base de datos...\n")
+    for tabla in tablas:
+        if tabla in existentes:
+            click.secho(f"  OK    tabla {tabla}", fg="green")
+        else:
+            click.secho(f"  FALTA tabla {tabla}", fg="red")
+            faltantes.append(f"tabla {tabla}")
+    for tabla, columna in columnas:
+        if (tabla, columna) in columnas_db:
+            click.secho(f"  OK    columna {tabla}.{columna}", fg="green")
+        else:
+            click.secho(f"  FALTA columna {tabla}.{columna}", fg="red")
+            faltantes.append(f"columna {tabla}.{columna}")
+    for vista in vistas:
+        if vista in existentes:
+            click.secho(f"  OK    vista {vista}", fg="green")
+        else:
+            click.secho(f"  FALTA vista {vista}", fg="red")
+            faltantes.append(f"vista {vista}")
+    for funcion in funciones:
+        if funcion in funciones_db:
+            click.secho(f"  OK    funcion {funcion}", fg="green")
+        else:
+            click.secho(f"  FALTA funcion {funcion}", fg="red")
+            faltantes.append(f"funcion {funcion}")
+
+    if faltantes:
+        click.secho(
+            f"\nFaltan {len(faltantes)} objetos. Aplica las migraciones de "
+            f"migraciones/ en orden (001 a 009) sobre esta base.",
+            fg="red", bold=True,
+        )
+        sys.exit(1)
+    click.secho("\nTodo listo: la base tiene lo que el codigo necesita.", fg="green", bold=True)
+
+
 @app.cli.command("cargar-demo")
 def cargar_demo():
     """Agrega datos de demostración creíbles SIN borrar datos reales (Fase 4).

@@ -79,7 +79,7 @@ Para comprobar que la base de datos, las funciones de ocupación y los endpoints
 ```bash
 .venv\Scripts\python.exe -m pytest -q
 ```
-La suite completa debe quedar en verde (163 pruebas al cierre de la Fase 3.9).
+La suite completa debe quedar en verde (164 pruebas al cierre de la Fase 3.9).
 
 ### Paso 8: Iniciar el servidor web de desarrollo
 ```bash
@@ -101,14 +101,22 @@ Las bases creadas con `schema.sql` ya incluyen todo. Para una base existente apl
 psql "$DATABASE_URL" -f migraciones/001_duracion_por_grupo.sql
 # ... 002 a 007 ...
 psql "$DATABASE_URL" -f migraciones/008_max_personas_reserva.sql
+psql "$DATABASE_URL" -f migraciones/009_ocupacion_sin_reserva.sql
 ```
-En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica la 008 antes de desplegar** la Fase 3.9; si falta, la web falla al leer `max_personas_reserva`.
+En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica la 008 y la 009 antes de desplegar**; si falta la 008, la web falla al leer `max_personas_reserva`, y si falta la 009 falla la pizarra (contador de gente sin reserva).
 Los scripts son repetibles (`IF NOT EXISTS`), así que no hay problema si se ejecutan dos veces.
+
+Para comprobar que una base (por ejemplo la de Neon) tiene todo lo que el código necesita:
+```powershell
+$env:DATABASE_URL="postgresql://...tu-cadena-de-neon...?sslmode=require"
+.venv\Scripts\python.exe manage.py verificar-bd
+```
+Si algo falta, el comando lo lista y termina con error.
 
 ---
 
 ## 5. Instalable como app (PWA)
-`manifest.webmanifest`, íconos en `static/img/` y un service worker mínimo (`static/sw.js`) permiten **instalar** la web desde Chrome/Edge. El service worker **no guarda datos en caché**: todas las pantallas operativas piden datos frescos al servidor y sin conexión no se opera.
+`manifest.webmanifest`, íconos en `static/img/` y un service worker mínimo (`app/static/sw.js`, servido en `/sw.js`) permiten **instalar** la web desde Chrome/Edge. El service worker **no guarda datos en caché**: todas las pantallas operativas piden datos frescos al servidor y sin conexión no se opera.
 
 ---
 
