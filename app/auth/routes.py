@@ -25,7 +25,7 @@ def login():
     if usuario:
         if usuario.debe_cambiar_clave:
             return redirect(url_for("auth.cambiar_clave"))
-        return redirect(url_for("publico.inicio"))
+        return redirect(url_for("reservas.pizarra"))
 
     if request.method == "POST":
         correo = request.form.get("correo", "").strip().lower()
@@ -93,7 +93,7 @@ def login():
         next_page = destino_seguro(next_raw)
 
         flash(f"¡Bienvenido(a), {usuario_staff.nombre}!", "success")
-        return redirect(next_page or url_for("publico.inicio"))
+        return redirect(next_page or url_for("reservas.pizarra"))
 
     return render_template("auth/login.html")
 
@@ -156,6 +156,6 @@ def cambiar_clave():
         session["sesion_version"] = nueva_version
 
         flash("Contraseña actualizada con éxito.", "success")
-        return redirect(url_for("publico.inicio"))
+        return redirect(url_for("reservas.pizarra"))
 
     return render_template("auth/cambiar_clave.html")

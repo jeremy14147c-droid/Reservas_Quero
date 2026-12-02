@@ -1,20 +1,54 @@
-/* Estilos generales para Quero Gastrobar */
+/* =====================================================================
+   Quero Gastrobar · Estilos del STAFF
+   La identidad (colores y tipografía) es la misma del sitio del cliente;
+   aquí se mantiene sobria y muy legible para operar en celular o tablet.
+   ===================================================================== */
 :root {
-    --quero-rojo: #b22222;
-    --quero-dorado: #e67e22;
-    --quero-oscuro: #212529;
+    --quero-rojo: #c8382b;
+    --quero-rojo-oscuro: #9f2a20;
+    --quero-naranja: #e08a2e;
+    --quero-amarillo: #f2b233;
+    --quero-crema: #faf7f2;
+    --quero-crema-2: #f2ece1;
+    --quero-tinta: #1e1b18;
+    --quero-gris: #6b6259;
+
+    --fuente-titulos: "Playfair Display", Georgia, "Times New Roman", serif;
+    --fuente-texto: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --sombra-suave: 0 8px 24px rgba(30, 27, 24, 0.08);
 }
 
 body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background-color: #f8f9fa;
 }
 
-main {
-    flex: 1;
+body.pagina-staff {
+    background-color: var(--quero-crema);
+    color: var(--quero-tinta);
+    font-family: var(--fuente-texto);
+}
+
+.pagina-staff h1,
+.pagina-staff h2,
+.pagina-staff h3,
+.pagina-staff h4,
+.pagina-staff h5,
+.pagina-staff h6 {
+    font-family: var(--fuente-titulos);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.pagina-staff main {
+    flex: 1 0 auto;
+}
+
+.pagina-staff :focus-visible {
+    outline: 3px solid var(--quero-naranja);
+    outline-offset: 2px;
+    border-radius: 0.35rem;
 }
 
 /* Banner superior fijo para aviso sin conexión */
@@ -25,22 +59,94 @@ main {
     font-weight: 600;
 }
 
-/* Navbar */
-.navbar-brand {
-    font-weight: 700;
-    letter-spacing: 0.5px;
+/* ---------- Barra de navegación del staff ---------- */
+.navbar-staff {
+    background: var(--quero-tinta);
+    border-top: 4px solid var(--quero-rojo);
 }
 
-/* Tarjetas y botones mobile-first */
-.btn-lg-mobile {
+.marca-panel {
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.marca-panel-quero {
+    font-family: var(--fuente-titulos);
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fff;
+}
+
+.marca-panel-sub {
+    font-family: var(--fuente-texto);
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    color: var(--quero-amarillo);
+    margin-top: 0.2rem;
+}
+
+.navbar-staff .nav-link {
+    color: #e9e2d7;
+    font-weight: 600;
+}
+
+.navbar-staff .nav-link:hover,
+.navbar-staff .nav-link:focus {
+    color: var(--quero-amarillo);
+}
+
+.navbar-staff .nav-admin {
+    color: var(--quero-amarillo);
+}
+
+.navbar-staff .navbar-toggler {
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* ---------- Tarjetas y botones (mobile-first) ---------- */
+.pagina-staff .card {
+    border-radius: 0.9rem;
+}
+
+.pagina-staff .card-header {
+    border-top-left-radius: 0.9rem;
+    border-top-right-radius: 0.9rem;
+}
+
+.pagina-staff .btn {
+    border-radius: 0.55rem;
+}
+
+.pagina-staff .btn-lg-mobile {
     padding: 0.75rem 1.25rem;
     font-size: 1.1rem;
-    border-radius: 0.5rem;
+    border-radius: 0.55rem;
 }
 
 @media (max-width: 576px) {
-    .btn-lg-mobile {
+    .pagina-staff .btn-lg-mobile {
         width: 100%;
         margin-bottom: 0.5rem;
     }
+}
+
+/* ---------- Pie del panel ---------- */
+.pie-staff {
+    background: var(--quero-tinta);
+    color: #cfc6b9;
+    border-top: 3px solid var(--quero-rojo);
+}
+
+.enlace-pie-staff {
+    color: var(--quero-amarillo);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.enlace-pie-staff:hover {
+    color: #fff;
+    text-decoration: underline;
 }

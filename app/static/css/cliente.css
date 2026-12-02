@@ -444,6 +444,27 @@ body.pagina-cliente {
     color: #a89e91;
 }
 
+/* Acceso del personal: visible sobre el pie oscuro (antes parecía invisible) */
+.enlace-staff-pie {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: #f3ead9 !important;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    padding: 0.4rem 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.enlace-staff-pie:hover {
+    color: var(--quero-tinta) !important;
+    background: var(--quero-amarillo);
+    border-color: var(--quero-amarillo);
+    text-decoration: none;
+}
+
 /* ---------- Botón flotante de WhatsApp ---------- */
 .boton-whatsapp-flotante {
     position: fixed;
