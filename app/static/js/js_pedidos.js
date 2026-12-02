@@ -42,7 +42,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
     refrescarCola();
     setInterval(refrescarCola, 10000);
+
+    // Fase 3.11: mantener presionada una tarjeta abre el detalle con los platos.
+    // Se usa delegación porque las tarjetas se vuelven a pintar cada 10 s.
+    const zonaCola = document.getElementById('columnas-cola');
+    zonaCola.addEventListener('pointerdown', function (evento) {
+        const tarjeta = evento.target.closest('.card-pedido');
+        if (!tarjeta) return;
+        if (evento.target.closest('button, a, input, select, textarea, .dropdown-menu')) return;
+        limpiarPulsacionDetalle();
+        temporizadorDetalle = setTimeout(function () {
+            temporizadorDetalle = null;
+            abrirDetallePedido(parseInt(tarjeta.dataset.pedidoId, 10));
+        }, 500);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(function (nombre) {
+        zonaCola.addEventListener(nombre, limpiarPulsacionDetalle);
+    });
 });
+
+let temporizadorDetalle = null;
+let pedidoDetalleId = null;
+let pedidoDetalleEstado = null;
+
+function limpiarPulsacionDetalle() {
+    if (temporizadorDetalle) {
+        clearTimeout(temporizadorDetalle);
+        temporizadorDetalle = null;
+    }
+}
 
 function pesos(valor) {
     return 'S/ ' + (parseFloat(valor || 0)).toFixed(2);
@@ -154,7 +182,7 @@ function tarjetaPedido(p, esPendiente) {
         : `<span class="badge bg-secondary">${pesos(p.total)}</span>`;
 
     return `
-    <div class="card mb-2 card-pedido ${p.tipo === 'recojo' ? 'recojo' : 'local'}">
+    <div class="card mb-2 card-pedido ${p.tipo === 'recojo' ? 'recojo' : 'local'}" data-pedido-id="${p.pedido_id}">
         <div class="card-body p-2">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
@@ -168,10 +196,13 @@ function tarjetaPedido(p, esPendiente) {
                     ${menuPedido(p)}
                 </div>
             </div>
-            <div class="small text-muted">
+            <div class="d-flex justify-content-between align-items-center gap-2">
                 <span class="bloque-fecha-hora" style="display:inline-block;padding:.15rem .5rem;border-radius:.5rem;font-weight:700;background:${p.estado === 'pendiente' ? '#fff3cd' : (p.estado === 'rechazado' || p.estado === 'cancelado' ? '#e2e3e5' : '#d1e7dd')};">
                     Pedido N° ${p.pedido_id} · ${horaCorta(p.creado_en)}
                 </span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="abrirDetallePedido(${p.pedido_id})">
+                    <i class="bi bi-eye me-1"></i>Ver platos
+                </button>
             </div>
             ${acciones}
         </div>
@@ -243,6 +274,131 @@ async function cancelarPedido(id) {
     r.cuerpo.ok ? mostrarToast('Pedido cancelado.')
                 : mostrarToast(r.cuerpo.error.mensaje, true);
     refrescarCola();
+}
+
+/* ------------------------- detalle rápido (Fase 3.11) ------------------------- */
+async function abrirDetallePedido(id) {
+    if (!id) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-detalle-pedido'));
+    document.getElementById('detalle-titulo').textContent = 'N° ' + id;
+    document.getElementById('detalle-contenido').innerHTML = '<p class="text-muted mb-0">Cargando pedido...</p>';
+    document.getElementById('detalle-acciones').innerHTML = '';
+    modal.show();
+    try {
+        const r = await fetch('/api/v1/pedidos/' + id, { headers: { 'X-CSRFToken': CSRF_Q } });
+        const json = await r.json();
+        if (!json.ok) throw new Error(json.error ? json.error.mensaje : 'No se pudo cargar el pedido.');
+        pintarDetallePedido(json.datos);
+    } catch (e) {
+        document.getElementById('detalle-contenido').innerHTML =
+            '<div class="alert alert-danger mb-0">' + esc(e.message) + '</div>';
+    }
+}
+
+function pintarDetallePedido(d) {
+    pedidoDetalleId = d.pedido_id;
+    pedidoDetalleEstado = d.estado;
+
+    const tipo = d.tipo === 'recojo' ? 'Para llevar (recojo)' : 'Local';
+    const cliente = d.cliente_nombre
+        ? `${esc(d.cliente_nombre)} · ${esc(d.cliente_telefono || '')}`
+        : (d.mesa_referencia ? esc(d.mesa_referencia) : 'Cliente del local');
+
+    const filas = (d.lineas || []).map(function (l) {
+        const subtotal = (parseFloat(l.precio_venta || 0) * parseInt(l.cantidad || 0, 10)).toFixed(2);
+        const agotado = (l.disponible === false && d.estado === 'pendiente')
+            ? '<span class="badge bg-danger ms-1">Agotado: quítalo o cámbialo</span>' : '';
+        const codigo = l.plato_codigo ? `<span class="badge bg-secondary ms-1">N° ${esc(l.plato_codigo)}</span>` : '';
+        const nota = l.nota ? `<div class="small text-muted"><i class="bi bi-chat-left-text"></i> ${esc(l.nota)}</div>` : '';
+        return `<tr class="linea-detalle">
+            <td>${esc(l.plato_nombre)}${codigo}${agotado}${nota}</td>
+            <td class="text-center">${parseInt(l.cantidad || 0, 10)}</td>
+            <td class="text-end">S/ ${subtotal}</td>
+        </tr>`;
+    }).join('');
+
+    const estadoTxt = ESTADOS_TXT[d.estado] || d.estado;
+    const pago = d.cobrado
+        ? '<span class="badge bg-success">Cobrado</span>'
+        : `<span class="badge bg-secondary">Por cobrar ${pesos(d.total)}</span>`;
+
+    document.getElementById('detalle-contenido').innerHTML = `
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+            <span class="badge bg-dark">${esc(estadoTxt)}</span>
+            <span class="badge ${d.tipo === 'recojo' ? 'bg-warning text-dark' : 'bg-primary'}">${esc(tipo)}</span>
+            ${pago}
+            <span class="text-muted small">Pedido N° ${d.pedido_id} · ${horaCorta(d.creado_en)}</span>
+        </div>
+        <p class="mb-2"><i class="bi bi-person me-1"></i><strong>${cliente}</strong></p>
+        ${d.nota ? `<p class="small mb-2"><span class="text-muted">Nota:</span> ${esc(d.nota)}</p>` : ''}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-2">
+                <thead><tr><th>Plato</th><th class="text-center">Cant.</th><th class="text-end">Importe</th></tr></thead>
+                <tbody>${filas || '<tr><td colspan="3" class="text-muted">Sin platos.</td></tr>'}</tbody>
+                <tfoot>
+                    <tr><td colspan="2" class="text-end text-muted">Total</td><td class="text-end fw-bold">${pesos(d.total)}</td></tr>
+                </tfoot>
+            </table>
+        </div>`;
+
+    let acciones = '';
+    if (d.estado === 'pendiente') {
+        acciones = `
+            <button type="button" class="btn btn-success fw-bold" onclick="aceptarDesdeDetalle()">
+                <i class="bi bi-check2 me-1"></i>Aceptar</button>
+            <button type="button" class="btn btn-outline-danger" onclick="mostrarMotivoRechazo()">
+                <i class="bi bi-x-lg me-1"></i>Rechazar</button>
+            <a class="btn btn-outline-secondary" href="/staff/pedido/${d.pedido_id}">Ajustar líneas</a>
+            <div class="w-100 d-none" id="bloque-motivo-rechazo">
+                <label class="form-label small fw-semibold mt-2 mb-1" for="motivo-rechazo-rapido">Motivo del rechazo (opcional)</label>
+                <div class="input-group">
+                    <input type="text" id="motivo-rechazo-rapido" class="form-control" maxlength="200"
+                           placeholder="Ej. no hay insumos suficientes">
+                    <button type="button" class="btn btn-danger" onclick="rechazarDesdeDetalle()">Confirmar rechazo</button>
+                </div>
+            </div>`;
+    } else if (d.estado === 'aceptado') {
+        acciones = `
+            <a class="btn ${d.cobrado ? 'btn-success' : 'btn-primary'} fw-bold" href="/staff/pedido/${d.pedido_id}">
+                <i class="bi bi-cash-coin me-1"></i>${d.cobrado ? 'Ver pedido' : 'Registrar pago'}</a>
+            <a class="btn btn-outline-secondary" href="/staff/pedido/${d.pedido_id}">Abrir detalle</a>`;
+    } else {
+        acciones = `<a class="btn btn-outline-secondary" href="/staff/pedido/${d.pedido_id}">Abrir detalle completo</a>`;
+    }
+    acciones += `<button type="button" class="btn btn-outline-secondary ms-auto" data-bs-dismiss="modal">Cerrar</button>`;
+    document.getElementById('detalle-acciones').innerHTML = acciones;
+}
+
+function mostrarMotivoRechazo() {
+    const bloque = document.getElementById('bloque-motivo-rechazo');
+    if (!bloque) return;
+    bloque.classList.remove('d-none');
+    const input = document.getElementById('motivo-rechazo-rapido');
+    if (input) input.focus();
+}
+
+async function aceptarDesdeDetalle() {
+    if (!pedidoDetalleId) return;
+    const r = await apiQ('/api/v1/pedidos/' + pedidoDetalleId + '/aceptar', {});
+    if (!r.cuerpo.ok) { mostrarToast(r.cuerpo.error.mensaje, true); return; }
+    mostrarToast('Pedido aceptado: ya puede pagarle al cliente.');
+    cerrarDetallePedido();
+    refrescarCola();
+}
+
+async function rechazarDesdeDetalle() {
+    if (!pedidoDetalleId) return;
+    const input = document.getElementById('motivo-rechazo-rapido');
+    const motivo = input ? input.value.trim() : '';
+    const r = await apiQ('/api/v1/pedidos/' + pedidoDetalleId + '/rechazar', { motivo: motivo });
+    if (!r.cuerpo.ok) { mostrarToast(r.cuerpo.error.mensaje, true); return; }
+    mostrarToast('Pedido rechazado.');
+    cerrarDetallePedido();
+    refrescarCola();
+}
+
+function cerrarDetallePedido() {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-detalle-pedido')).hide();
 }
 
 /* ------------------------- insignia y sonido ------------------------- */
