@@ -1,4 +1,5 @@
 """Rutas para autenticación del personal: login, logout y cambio de contraseña (Fase S1 / 3.R)."""
+import logging
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from flask_login import login_user, logout_user, login_required
@@ -16,6 +17,7 @@ from app.config import Config
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 personal_dao_default = PersonalDAO()
+logger = logging.getLogger(__name__)
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
@@ -55,6 +57,12 @@ def login():
         )
 
         if bloqueado:
+            logger.warning(
+                "login bloqueado por fuerza bruta correo=%s ip=%s motivo=%s",
+                correo,
+                ip,
+                motivo,
+            )
             flash(motivo, "danger")
             return render_template("auth/login.html")
 
@@ -69,8 +77,9 @@ def login():
             credenciales_validas = check_password_hash(fila["password_hash"], password)
 
         if not credenciales_validas:
-            # Registrar intento fallido
+            # Registrar intento fallido (nunca se registra la contraseña)
             personal_dao_default.registrar_intento(correo, ip, False, ahora)
+            logger.warning("login fallido correo=%s ip=%s", correo, ip)
             flash("Credenciales incorrectas o cuenta inactiva.", "danger")
             return render_template("auth/login.html")
 
@@ -82,6 +91,11 @@ def login():
         usuario_staff = UsuarioStaff(fila)
         login_user(usuario_staff)
         session["sesion_version"] = fila.get("sesion_version", 1)
+        logger.info(
+            "login exitoso personal_id=%s rol=%s",
+            usuario_staff.personal_id,
+            usuario_staff.rol,
+        )
 
         # Si debe cambiar clave, obligar a ir a la pantalla de cambio
         if usuario_staff.debe_cambiar_clave:

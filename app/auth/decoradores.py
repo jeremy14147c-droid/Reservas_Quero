@@ -1,7 +1,10 @@
 """Decoradores de autorización por rol para el personal."""
+import logging
 from functools import wraps
 from flask import request, redirect, url_for, abort, jsonify
 from app.auth.usuario import obtener_usuario_actual
+
+logger = logging.getLogger(__name__)
 
 
 def requiere_rol(*roles_permitidos):
@@ -15,6 +18,10 @@ def requiere_rol(*roles_permitidos):
 
             # Si no ha iniciado sesión
             if not usuario:
+                logger.warning(
+                    "acceso denegado 401 ruta=%s rol=anonimo",
+                    request.path,
+                )
                 if request.path.startswith("/api/"):
                     return jsonify({
                         "ok": False,
@@ -31,6 +38,11 @@ def requiere_rol(*roles_permitidos):
 
             # Verificar si el rol del usuario está permitido
             if roles_permitidos and usuario.rol not in roles_permitidos:
+                logger.warning(
+                    "acceso denegado 403 ruta=%s rol=%s",
+                    request.path,
+                    usuario.rol,
+                )
                 if request.path.startswith("/api/"):
                     return jsonify({
                         "ok": False,

@@ -31,6 +31,9 @@ class Config:
     # Zona horaria oficial del restaurante
     TIMEZONE = "America/Lima"
 
+    # Nivel de logging (INFO en desarrollo y producción; DEBUG solo para depurar)
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+
     # Configuración de sesión y cookies endurecidas (H-5)
     SESSION_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_HTTPONLY = True

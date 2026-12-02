@@ -10,6 +10,7 @@ Reglas de AGENTS.md sección 7:
 Excepciones que las rutas traducen a mensajes claros (nunca 500):
 - ValueError (o CupoNoDisponible, que hereda de él): validación de datos o de negocio.
 """
+import logging
 from datetime import date, datetime, time, timedelta
 import psycopg
 
@@ -24,6 +25,8 @@ from app.config import Config
 reserva_dao_default = ReservaDAO()
 cliente_dao_default = ClienteDAO()
 config_dao_default = ConfigDAO()
+
+logger = logging.getLogger(__name__)
 
 # Transiciones permitidas (única fuente de verdad de los estados)
 TRANSICIONES_VALIDAS = {
@@ -179,10 +182,18 @@ def liberar_reservas_vencidas(ahora=None, dao=None):
     ahora = ahora or ahora_local()
     rechazadas = dao.liberar_pendientes_vencidas(ahora)
     no_llegaron = dao.liberar_confirmadas_vencidas(ahora)
+    total = rechazadas + no_llegaron
+    if total:
+        logger.info(
+            "reservas vencidas cerradas pendientes_rechazadas=%s confirmadas_no_llego=%s total=%s",
+            rechazadas,
+            no_llegaron,
+            total,
+        )
     return {
         "pendientes_rechazadas": rechazadas,
         "confirmadas_no_llego": no_llegaron,
-        "total": rechazadas + no_llegaron,
+        "total": total,
     }
 
 
@@ -393,7 +404,7 @@ def crear_reserva_staff(datos, personal_id, forzar=False, ahora=None, dao=None, 
         forzado = True
 
     try:
-        return dao.insertar({
+        reserva = dao.insertar({
             "codigo": _generar_codigo_unico(dao),
             "cliente_id": cliente["cliente_id"],
             "fecha": fecha,
@@ -409,6 +420,14 @@ def crear_reserva_staff(datos, personal_id, forzar=False, ahora=None, dao=None, 
         if isinstance(e, psycopg.errors.UniqueViolation) or getattr(e, "pgcode", None) == "23505":
             _rechazo_por_reserva_duplicada(cliente["cliente_id"], fecha, hora, dao=dao)
         raise ValueError("No se pudo registrar la reserva. Verifica los datos e intenta nuevamente.")
+
+    if forzado:
+        logger.warning(
+            "reserva forzada con excede_cupo=True codigo=%s personal_id=%s",
+            reserva.get("codigo"),
+            personal_id,
+        )
+    return reserva
 
 
 # ---------------------------------------------------------------- transiciones
@@ -435,7 +454,7 @@ def transicion_reserva(reserva_id, nuevo_estado, motivo=None, excede_cupo=None, 
     return dao.actualizar_estado(reserva_id, nuevo_estado, motivo=motivo_txt, excede_cupo=excede_cupo)
 
 
-def confirmar_reserva(reserva_id, forzar=False, dao=None):
+def confirmar_reserva(reserva_id, forzar=False, dao=None, personal_id=None):
     """Confirma una solicitud (la reserva pasa a ocupar capacidad)."""
     dao = dao or reserva_dao_default
     reserva = dao.buscar_por_id(reserva_id)
@@ -449,7 +468,13 @@ def confirmar_reserva(reserva_id, forzar=False, dao=None):
                     "ATENCIÓN: confirmar esta solicitud ya no cabe en el cupo. Puedes forzarla "
                     "y quedará marcada con excede_cupo."
                 )
-            return transicion_reserva(reserva_id, "confirmada", excede_cupo=True, dao=dao)
+            resultado = transicion_reserva(reserva_id, "confirmada", excede_cupo=True, dao=dao)
+            logger.warning(
+                "reserva forzada con excede_cupo=True codigo=%s personal_id=%s",
+                reserva.get("codigo"),
+                personal_id,
+            )
+            return resultado
 
     return transicion_reserva(reserva_id, "confirmada", dao=dao)
 
@@ -485,7 +510,7 @@ def marcar_no_llego(reserva_id, dao=None):
 
 # ---------------------------------------------------------------- cambiar hora
 
-def cambiar_hora(reserva_id, nueva_hora_str, forzar=False, ahora=None, dao=None, config_dao=None):
+def cambiar_hora(reserva_id, nueva_hora_str, forzar=False, ahora=None, dao=None, config_dao=None, personal_id=None):
     """Cambia la hora de una reserva CONFIRMADA."""
     dao = dao or reserva_dao_default
     config_dao = config_dao or config_dao_default
@@ -523,7 +548,19 @@ def cambiar_hora(reserva_id, nueva_hora_str, forzar=False, ahora=None, dao=None,
             )
         forzado = True
 
-    return dao.actualizar_hora(reserva_id, nueva_hora, hora_anterior=reserva["hora"], excede_cupo=forzado)
+    resultado = dao.actualizar_hora(
+        reserva_id,
+        nueva_hora,
+        hora_anterior=reserva["hora"],
+        excede_cupo=forzado,
+    )
+    if forzado:
+        logger.warning(
+            "reserva forzada con excede_cupo=True codigo=%s personal_id=%s",
+            reserva.get("codigo"),
+            personal_id,
+        )
+    return resultado
 
 
 # ---------------------------------------------------------------- consultas

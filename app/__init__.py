@@ -1,4 +1,5 @@
 """Fábrica de la aplicación Flask (Application Factory)."""
+import logging
 import os
 
 from flask import Flask, render_template, request, flash, redirect, url_for, send_from_directory
@@ -7,6 +8,7 @@ from flask_wtf.csrf import CSRFProtect
 
 from app.config import Config, validar_secret_key
 from app.db import cerrar_db
+from app.logging_config import configurar_logging
 from app.auth.usuario import cargar_usuario, obtener_usuario_actual
 from app.api.helpers import respuesta_error
 from app.servicios import configuracion as servicio_configuracion
@@ -17,11 +19,22 @@ from app.utils import formato_hora_12h, formato_fecha_ddmm
 login_manager = LoginManager()
 csrf = CSRFProtect()
 
+# Logger de la aplicación (la configuración centralizada vive en logging_config.py)
+logger = logging.getLogger(__name__)
+
 
 def create_app(config_class=Config):
     """Crea y configura una instancia de la aplicación Flask."""
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    # Logging estructurado a stdout (Render lo captura automáticamente)
+    configurar_logging(app.config.get("LOG_LEVEL", "INFO"))
+
+    # El logger interno de Flask escribe la ruta completa, que en enlaces públicos
+    # puede contener el token del pedido. El manejador global de 500 registra el
+    # endpoint y el traceback sin exponer tokens ni datos de clientes.
+    app.log_exception = lambda exc: None
 
     # H-10: Validar que en producción la clave secreta sea robusta y no la por defecto
     validar_secret_key(app.config.get("SECRET_KEY"), app.config.get("PRODUCCION", False))
@@ -189,6 +202,15 @@ def registrar_manejadores_error(app):
 
     @app.errorhandler(500)
     def error_servidor(e):
+        # ERROR con traceback y endpoint. No se registra la ruta completa para
+        # no filtrar tokens públicos (por ejemplo /pedido/<uuid>).
+        excepcion_original = getattr(e, "original_exception", None)
+        logger.error(
+            "HTTP 500 endpoint=%s metodo=%s",
+            request.endpoint or "desconocido",
+            request.method,
+            exc_info=excepcion_original or True,
+        )
         if request.path.startswith("/api/"):
             return respuesta_error("ERROR_INTERNO", "Ocurrió un error inesperado en el servidor.", 500)
         return render_template("errores/500.html"), 500

@@ -12,6 +12,7 @@ Reglas de AGENTS.md sección 8:
 
 Excepciones: ValueError con mensaje claro para el usuario.
 """
+import logging
 from datetime import datetime, timedelta
 
 from app.dao.pedido_dao import PedidoDAO
@@ -28,6 +29,8 @@ carta_dao_default = CartaDAO()
 cliente_dao_default = ClienteDAO()
 config_dao_default = ConfigDAO()
 comprobante_dao_default = ComprobanteDAO()
+
+logger = logging.getLogger(__name__)
 
 # Única fuente de verdad de los estados
 TRANSICIONES_VALIDAS = {
@@ -304,11 +307,22 @@ def registrar_pago(pedido_id, medio, monto, referencia=None, personal_id=None, d
         raise ValueError("La referencia de pago es demasiado larga (máximo 60 caracteres).")
 
     dao.registrar_pago(pedido_id, monto_val, medio, referencia_txt, personal_id)
+    logger.info(
+        "pago confirmado pedido_id=%s medio=%s personal_id=%s",
+        pedido_id,
+        medio,
+        personal_id,
+    )
 
     # Dinero ya completo y seguía esperando el cobro: entra directo a cocina
     if float(resumen["pagado"]) + monto_val >= float(resumen["total"]) - 0.001 \
             and resumen["estado"] == "aceptado":
         transicion_pedido(pedido_id, "en_preparacion", dao=dao)
+        logger.info(
+            "pedido enviado a cocina pedido_id=%s personal_id=%s",
+            pedido_id,
+            personal_id,
+        )
 
     return dao.obtener_resumen(pedido_id)
 

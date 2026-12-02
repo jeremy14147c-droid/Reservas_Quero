@@ -236,9 +236,15 @@ def rechazar_pendientes_reservas():
 @requiere_rol("admin", "empleado")
 def confirmar_reserva(reserva_id):
     """Confirma una solicitud pendiente. Con forzar=true la confirma aun sin cupo."""
+    from app.auth.usuario import obtener_usuario_actual
+    usuario = obtener_usuario_actual()
     datos = request.get_json(silent=True) or {}
     try:
-        resultado = servicio_reservas.confirmar_reserva(reserva_id, forzar=bool(datos.get("forzar")))
+        resultado = servicio_reservas.confirmar_reserva(
+            reserva_id,
+            forzar=bool(datos.get("forzar")),
+            personal_id=usuario.id if usuario else None,
+        )
         return respuesta_ok(_serializar_reserva(resultado))
     except Exception as e:
         return _manejar_error_negocio(e)
@@ -297,12 +303,17 @@ def cambiar_hora_reserva(reserva_id):
     Valida con fn_hay_cupo excluyendo la propia reserva; con forzar=true se marca excede_cupo.
     Funciona incluso pasada la tolerancia, mientras siga 'confirmada'.
     """
+    from app.auth.usuario import obtener_usuario_actual
+    usuario = obtener_usuario_actual()
     datos = request.get_json(silent=True) or {}
     if not datos.get("hora"):
         return respuesta_error("DATOS_INCOMPLETOS", "Se requiere la nueva 'hora'.", 400)
     try:
         resultado = servicio_reservas.cambiar_hora(
-            reserva_id, datos["hora"], forzar=bool(datos.get("forzar"))
+            reserva_id,
+            datos["hora"],
+            forzar=bool(datos.get("forzar")),
+            personal_id=usuario.id if usuario else None,
         )
         return respuesta_ok(_serializar_reserva(resultado))
     except Exception as e:
