@@ -295,6 +295,14 @@ def crear_reserva_web(datos, ahora=None, dao=None, cliente_dao=None, config_dao=
     ahora = ahora or ahora_local()
 
     config = obtener_config(config_dao)
+    # El interruptor "Local abierto" de Administración también bloquea la web:
+    # el staff puede seguir creando reservas, pero el cliente no.
+    if not config.get("abierto", True):
+        raise ValueError(
+            "El local está cerrado en este momento. No se pueden hacer reservas por la web; "
+            "vuelve cuando abramos."
+        )
+
     nombre, telefono, correo, fecha, personas = _datos_comunes_validados(
         datos, config_dao=config_dao, max_personas=config.get("max_personas_reserva", 15)
     )

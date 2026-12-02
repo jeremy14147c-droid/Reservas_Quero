@@ -13,9 +13,9 @@
             <div class="card-body p-4">
 
                 {% if not config.abierto %}
-                    <div class="alert alert-warning">
-                        <i class="bi bi-clock-history me-1"></i> El local está cerrado por ahora. Puedes dejar tu
-                        solicitud y el personal la revisará cuando se abran las atenciones.
+                    <div class="alert alert-danger">
+                        <i class="bi bi-shop me-1"></i> <strong>El local está cerrado en este momento.</strong>
+                        No se pueden enviar reservas por la web; vuelve cuando abramos.
                     </div>
                 {% endif %}
 
@@ -137,7 +137,8 @@
                     </div>
 
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-warning btn-lg fw-bold shadow-sm" data-requiere-conexion>
+                        <button type="submit" class="btn btn-warning btn-lg fw-bold shadow-sm"
+                                {% if config.abierto %}data-requiere-conexion{% else %}disabled aria-disabled="true"{% endif %}>
                             <i class="bi bi-send me-1"></i> Enviar solicitud
                         </button>
                     </div>

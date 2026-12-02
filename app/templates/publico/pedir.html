@@ -16,9 +16,10 @@
                 <p class="text-muted small mb-0">Selecciona tus platos favoritos y recógelos listos en el local.</p>
             </div>
             {% if not config.abierto %}
-                <span class="badge text-bg-warning p-2">
-                    <i class="bi bi-clock-history me-1"></i> Local cerrado · El staff lo revisará al abrir
-                </span>
+                <div class="alert alert-danger py-2 mb-0">
+                    <i class="bi bi-shop me-1"></i> <strong>El local está cerrado en este momento.</strong>
+                    No se pueden enviar pedidos por la web; vuelve cuando abramos.
+                </div>
             {% endif %}
         </div>
 
@@ -153,7 +154,8 @@
     </div>
     <div class="offcanvas-body p-3 p-md-4">
         
-        <form method="POST" action="{{ url_for('publico.pedir') }}" id="form-pedido-final">
+        <form method="POST" action="{{ url_for('publico.pedir') }}" id="form-pedido-final"
+              data-local-abierto="{{ '1' if config.abierto else '0' }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <!-- Campo trampa (honeypot) anti bots -->
             <input type="text" name="pagina_web" class="d-none" tabindex="-1" autocomplete="off">
@@ -252,7 +254,8 @@
             </div>
 
             <div class="d-grid mb-3">
-                <button type="submit" class="btn btn-danger btn-lg fw-bold shadow py-3" id="btn-enviar-pedido" data-requiere-conexion>
+                <button type="submit" class="btn btn-danger btn-lg fw-bold shadow py-3" id="btn-enviar-pedido"
+                        {% if config.abierto %}data-requiere-conexion{% else %}disabled aria-disabled="true"{% endif %}>
                     <i class="bi bi-send-fill me-2"></i> Confirmar y Enviar Pedido
                 </button>
             </div>
@@ -311,6 +314,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const carritoTotalPrecio = document.getElementById('carrito-total-precio');
     const itemsJsonInput = document.getElementById('items-json-input');
     const btnEnviarPedido = document.getElementById('btn-enviar-pedido');
+    // Si el local está cerrado, el botón queda bloqueado aunque el carrito tenga platos.
+    const LOCAL_CERRADO = document.getElementById('form-pedido-final').dataset.localAbierto !== '1';
 
     function actualizarInterfaz() {
         let totalPlatos = 0;
@@ -341,7 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (btnEnviarPedido) btnEnviarPedido.disabled = false;
+        if (btnEnviarPedido) btnEnviarPedido.disabled = LOCAL_CERRADO;
         barraCarrito.classList.remove('oculto');
 
         let htmlItems = '';

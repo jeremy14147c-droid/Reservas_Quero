@@ -102,11 +102,20 @@ def _validar_items(items, carta_dao=None):
 
 # ---------------------------------------------------------------- creación
 
-def crear_pedido_recojo_web(datos, dao=None, cliente_dao=None, carta_dao=None):
+def crear_pedido_recojo_web(datos, dao=None, cliente_dao=None, carta_dao=None, config_dao=None):
     """Pedido de recojo pedido por la web: nace 'pendiente'."""
     dao = dao or pedido_dao_default
     cliente_dao = cliente_dao or cliente_dao_default
     carta_dao = carta_dao or carta_dao_default
+    config_dao = config_dao or config_dao_default
+
+    # El interruptor "Local abierto" de Administración también bloquea la web.
+    config = obtener_config(config_dao)
+    if not config.get("abierto", True):
+        raise ValueError(
+            "El local está cerrado en este momento. No se pueden hacer pedidos por la web; "
+            "vuelve cuando abramos."
+        )
 
     nombre = (datos.get("nombre") or "").strip()
     if not nombre:
