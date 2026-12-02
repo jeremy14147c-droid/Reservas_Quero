@@ -2,7 +2,7 @@
 
 > Colocar este archivo en la RAÍZ del repositorio. El agente debe leerlo y respetarlo en cada tarea.
 > La fuente de verdad del modelo de datos es `schema.sql` (en la raíz).
-> **ENTREGA 02/12/2026:** el proyecto final se entrega SIN WhatsApp automático, SIN correo automático y SIN impresión automática desde el servidor (trabajo futuro; ver `ESTADO_ACTUAL.md` sección 6). Lo desplegado es la rama `main`, que ya integra las Fases 3.7, 3.8, 3.9 y la Fase 4 recortada.
+> **ENTREGA 02/12/2026:** el proyecto final se entrega SIN WhatsApp automático, SIN correo automático y SIN impresión automática desde el servidor (trabajo futuro; ver `ESTADO_ACTUAL.md` sección 6). Lo desplegado es la rama `main`, que ya integra las Fases 3.7, 3.8, 3.9, 3.10 y la Fase 4 recortada.
 > **Lee primero `ESTADO_ACTUAL.md`**: dice qué fases están hechas, cuál sigue y en qué orden. Si algo de ese archivo contradice otro texto del repo, manda `ESTADO_ACTUAL.md` y luego este archivo.
 
 ## 1. Qué estamos construyendo
