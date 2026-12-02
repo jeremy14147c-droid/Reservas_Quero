@@ -25,7 +25,7 @@ Esos tres puntos quedan documentados como **trabajo futuro** y no se mencionan c
 | 2 (obligatoria) | 3.8 | Correcciones verificadas (ver `FALLOS_VERIFICADOS.md`) | Hecha |
 | 3 (obligatoria) | 3.9 | Máximo de personas por reserva web, rechazar sin motivo obligatorio, "Rechazar todas", fecha y hora resaltadas | Hecha |
 | 4 (si hay tiempo) | 3.10 | Contador de gente SIN reserva (aforo en sala) | Hecha |
-| 5 (si hay tiempo) | 3.11 | Interfaz más simple y gestos en celular (deslizar, mantener presionado) | Pendiente |
+| 5 (si hay tiempo) | 3.11 | Interfaz más simple y gestos en celular (deslizar, mantener presionado) | Parcial: el contador sin reserva usa un solo +/− con pulsación larga |
 | 6 (solo si sobra) | 3.12 | Días de atención: activar/desactivar días en vista semanal | Pendiente |
 | 7 (obligatoria) | 4 recortada | `manifest` + íconos, `/staff/imprimir/prueba`, `cargar-demo`, README real, manuales y video | Hecha (falta video) |
 

@@ -51,8 +51,13 @@ def test_api_sin_reserva_exige_sesion_de_staff(cliente, limpiar_sin_reserva):
 def test_la_pizarra_incluye_el_contador(cliente, usuario_prueba, limpiar_sin_reserva):
     _login(cliente)
     r = cliente.get("/staff/reservas")
+    html = r.get_data(as_text=True)
     assert r.status_code == 200
-    assert "Sin reserva ahora" in r.get_data(as_text=True)
+    assert "Sin reserva ahora" in html
+    # Fase 3.11: un solo + y un solo − con pulsación larga (ya no +1/+2/+4).
+    assert 'id="btn-sin-reserva-mas"' in html
+    assert 'id="btn-sin-reserva-menos"' in html
+    assert "+4" not in html
 
 
 def test_service_worker_se_sirve_desde_la_raiz(cliente):

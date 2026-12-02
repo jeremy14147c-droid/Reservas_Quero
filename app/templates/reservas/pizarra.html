@@ -53,8 +53,12 @@
     .bfh-confirmada { background: #d1e7dd; color: #0f5132; }
     .bfh-cancelada { background: #e2e3e5; color: #41464b; }
     .menu-acciones .dropdown-menu { min-width: 210px; }
-    /* Fase 3.10: botones de gente sin reserva con área táctil cómoda */
-    .boton-sin-reserva { min-width: 48px; min-height: 44px; }
+    /* Fase 3.10/3.11: botón grande y pulsación larga sin seleccionar texto */
+    .boton-sin-reserva {
+        min-width: 56px; min-height: 48px; font-size: 1.4rem; line-height: 1;
+        touch-action: manipulation; user-select: none; -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
 </style>
 {% endblock %}
 
@@ -94,23 +98,19 @@
     </div>
 </div>
 
-<!-- Fase 3.10: gente SIN reserva que ocupa mesa ahora (solo aplica al día de hoy) -->
+<!-- Fase 3.10/3.11: gente SIN reserva que ocupa mesa ahora (solo aplica al día de hoy) -->
 <div class="card shadow-sm border-0 mb-3 d-none" id="contador-sin-reserva">
     <div class="card-body p-2 d-flex flex-wrap align-items-center gap-2">
         <div class="me-auto">
             <strong><i class="bi bi-people me-1"></i>Sin reserva ahora</strong>
-            <span class="badge bg-secondary ms-1" id="sin-reserva-total">0</span>
-            <span class="text-muted small d-block">Personas que entraron sin reservar y ocupan mesa.</span>
+            <span class="text-muted small d-block">Un toque suma o quita 1. Mantén presionado para ir más rápido.</span>
         </div>
-        <div class="d-flex gap-1 flex-wrap">
-            <button class="btn btn-outline-success fw-bold boton-sin-reserva" data-requiere-conexion
-                    onclick="cambiarSinReserva(1)" title="Sumar 1 persona sin reserva">+1</button>
-            <button class="btn btn-outline-success fw-bold boton-sin-reserva" data-requiere-conexion
-                    onclick="cambiarSinReserva(2)" title="Sumar 2 personas sin reserva">+2</button>
-            <button class="btn btn-outline-success fw-bold boton-sin-reserva" data-requiere-conexion
-                    onclick="cambiarSinReserva(4)" title="Sumar 4 personas sin reserva">+4</button>
-            <button class="btn btn-outline-danger fw-bold boton-sin-reserva" data-requiere-conexion
-                    onclick="cambiarSinReserva(-1)" title="Quitar 1 persona sin reserva">&minus;1</button>
+        <div class="d-flex align-items-center gap-2">
+            <button id="btn-sin-reserva-menos" type="button" class="btn btn-outline-danger fw-bold boton-sin-reserva"
+                    data-requiere-conexion aria-label="Quitar una persona sin reserva">&minus;</button>
+            <span id="sin-reserva-total" class="fs-3 fw-bold text-center" style="min-width: 3.5rem;" aria-live="polite">0</span>
+            <button id="btn-sin-reserva-mas" type="button" class="btn btn-outline-success fw-bold boton-sin-reserva"
+                    data-requiere-conexion aria-label="Sumar una persona sin reserva">+</button>
         </div>
     </div>
 </div>
@@ -305,6 +305,9 @@ let refrescando = false;
 async function refrescar() {
     // No lanzar otra consulta si la anterior sigue en curso (Fase 3.8).
     if (refrescando) return;
+    // Si se está enviando un cambio del contador sin reserva, no pisar su número
+    // con una respuesta que puede ser anterior al cambio (Fase 3.11).
+    if (enviandoSinReserva) return;
     refrescando = true;
     const fecha = inputFecha.value;
     const esHoy = (fecha === hoyIso);
@@ -339,22 +342,110 @@ function pintar() {
     pintarSinReserva();
 }
 
-/* ---------------- gente sin reserva (Fase 3.10) ---------------- */
+/* ---------------- gente sin reserva (Fase 3.10/3.11) ----------------
+   Un toque suma o quita 1. Mantener presionado repite (y acelera); al soltar
+   se manda UN solo cambio al servidor, para no saturar la base en cada paso. */
+let deltaSinReservaPendiente = 0;  // pasos aún no enviados
+let deltaSinReservaEnviando = 0;   // pasos enviados, esperando respuesta
+let enviandoSinReserva = false;
+let pulsacionSinReserva = null;
+
 function pintarSinReserva() {
-    const total = document.getElementById('sin-reserva-total');
-    if (total) total.textContent = datosDia.sin_reserva_ahora || 0;
+    const base = (datosDia && datosDia.sin_reserva_ahora) || 0;
+    const total = Math.max(0, base + deltaSinReservaPendiente + deltaSinReservaEnviando);
+    const el = document.getElementById('sin-reserva-total');
+    if (el) el.textContent = total;
 }
 
-async function cambiarSinReserva(personas) {
-    const url = personas > 0 ? '/api/v1/sin-reserva/sumar' : '/api/v1/sin-reserva/restar';
-    const r = await api(url, { personas: Math.abs(personas) });
-    if (!r.cuerpo.ok) {
-        mostrarAviso(r.cuerpo.error ? r.cuerpo.error.mensaje : 'No se pudo actualizar.', true);
-        return;
-    }
-    mostrarAviso('Sin reserva: ' + r.cuerpo.datos.sin_reserva_ahora + ' personas ahora.');
-    refrescar();
+function totalSinReservaVisible() {
+    const base = (datosDia && datosDia.sin_reserva_ahora) || 0;
+    return Math.max(0, base + deltaSinReservaPendiente + deltaSinReservaEnviando);
 }
+
+function aplicarDeltaSinReserva(signo) {
+    const total = totalSinReservaVisible();
+    if (signo < 0 && total <= 0) return;      // nunca bajar de 0
+    if (signo > 0 && total >= 100) return;    // el servidor acepta hasta 100 por grupo
+    deltaSinReservaPendiente += signo;
+    pintarSinReserva();
+}
+
+async function enviarCambioSinReserva() {
+    if (enviandoSinReserva || deltaSinReservaPendiente === 0) return;
+    enviandoSinReserva = true;
+    const delta = deltaSinReservaPendiente;
+    deltaSinReservaPendiente = 0;
+    deltaSinReservaEnviando = delta;
+    try {
+        const url = delta > 0 ? '/api/v1/sin-reserva/sumar' : '/api/v1/sin-reserva/restar';
+        const r = await api(url, { personas: Math.abs(delta) });
+        if (!r.cuerpo.ok) {
+            mostrarAviso(r.cuerpo.error ? r.cuerpo.error.mensaje : 'No se pudo actualizar.', true);
+        } else {
+            datosDia.sin_reserva_ahora = r.cuerpo.datos.sin_reserva_ahora;
+        }
+    } catch (e) {
+        mostrarAviso('No se pudo actualizar el contador sin reserva.', true);
+    } finally {
+        deltaSinReservaEnviando = 0;
+        enviandoSinReserva = false;
+        pintarSinReserva();
+        if (deltaSinReservaPendiente !== 0) {
+            enviarCambioSinReserva();
+        } else {
+            refrescar();   // sincroniza también las barras de ocupación
+        }
+    }
+}
+
+function iniciarPulsacionSinReserva(signo) {
+    if (pulsacionSinReserva) return;
+    aplicarDeltaSinReserva(signo);   // el primer paso es inmediato
+    const estado = { signo: signo, timeout: null, pasos: 0 };
+    pulsacionSinReserva = estado;
+    // A los 400 ms manteniendo, repite cada 120 ms; tras 15 pasos, cada 60 ms.
+    const repetir = function () {
+        if (pulsacionSinReserva !== estado) return;
+        aplicarDeltaSinReserva(signo);
+        estado.pasos += 1;
+        estado.timeout = setTimeout(repetir, estado.pasos > 15 ? 60 : 120);
+    };
+    estado.timeout = setTimeout(repetir, 400);
+}
+
+function terminarPulsacionSinReserva() {
+    if (!pulsacionSinReserva) return;
+    clearTimeout(pulsacionSinReserva.timeout);
+    pulsacionSinReserva = null;
+    enviarCambioSinReserva();
+}
+
+function conectarBotonSinReserva(idBoton, signo) {
+    const boton = document.getElementById(idBoton);
+    if (!boton) return;
+    boton.addEventListener('pointerdown', function (evento) {
+        evento.preventDefault();
+        if (boton.setPointerCapture) {
+            try { boton.setPointerCapture(evento.pointerId); } catch (e) {}
+        }
+        iniciarPulsacionSinReserva(signo);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (nombre) {
+        boton.addEventListener(nombre, terminarPulsacionSinReserva);
+    });
+    boton.addEventListener('contextmenu', function (evento) { evento.preventDefault(); });
+    // Teclado (Enter/Espacio): el navegador emite click con detail 0.
+    boton.addEventListener('click', function (evento) {
+        if (evento.detail === 0) {
+            aplicarDeltaSinReserva(signo);
+            enviarCambioSinReserva();
+        }
+    });
+}
+
+conectarBotonSinReserva('btn-sin-reserva-mas', 1);
+conectarBotonSinReserva('btn-sin-reserva-menos', -1);
+
 
 /* ---------------- solicitudes pendientes ---------------- */
 function pintarPendientes() {
