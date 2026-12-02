@@ -4,13 +4,13 @@ Archivo para el equipo y el agente. Si algo contradice a otro documento del repo
 **La entrega del proyecto final es el 02/12/2026.** Hasta entonces manda la sección 2 (prioridades) de este archivo.
 
 ## 1. Dónde estamos (verificado contra `git` y el código)
-- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1, S2, 3.7, 3.8, 3.9, **3.10** y la Fase 4 recortada (**158 pruebas en verde**)
+- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1, S2, 3.7, 3.8, 3.9, **3.10** y la Fase 4 recortada (**163 pruebas en verde**)
   más tres commits `apoyo` posteriores (arreglos en `reservar.html`, `pedir.html` y `base_cliente.html`: cambio de fecha por GET, horas sin segundos, `esc()` en el carrito).
 - **Fase 3.7 (pago con comprobante) = INTEGRADA en `main`** (rama `fase-3-7` fusionada). Incluye subida con Pillow, retención, botón único de confirmación, motivo de rechazo OPCIONAL y pruebas de comprobantes.
 - **Fase 3.8 (correcciones verificadas) = INTEGRADA en `main`**: `canal`/`creado_por` se guardan (tope web funciona), bootstrap solo crea cuentas si no hay admin, cookie sin `sesion_version` se rechaza, carrito se limpia al confirmar el servidor, acordeón multi-categoría, offcanvas derecho en escritorio, validación visible, favicon y "Abierto ahora" por horario.
 - **Fase 3.9 = INTEGRADA en `main`**: `config_local.max_personas_reserva` (migración 008, por defecto 15), rechazo sin motivo en reservas y pedidos, botones "Rechazar todas (N)" con endpoints API, fecha/hora resaltadas. **Aplicar la 008 en Neon antes de desplegar.**
 - **Fase 3.10 = HECHA en `main`**: contador de gente sin reserva (`ocupacion_sin_reserva`, migración 009), API `/api/v1/sin-reserva/sumar|restar`, panel "Sin reserva ahora" con botones +1/+2/+4/−1 en la pizarra; `fn_carga_dia` suma esa ocupación. **Aplicar la 009 en Neon antes de desplegar.**
-- **Fase 4 recortada = HECHA en lo esencial**: `manifest.webmanifest` + íconos + service worker sin caché, `/staff/imprimir/prueba`, `manage.py cargar-demo`, README real. Suite: **158 pruebas en verde**.
+- **Fase 4 recortada = HECHA en lo esencial**: `manifest.webmanifest` + íconos + service worker sin caché, `/staff/imprimir/prueba`, `manage.py cargar-demo`, README real. Suite: **163 pruebas en verde**.
 - **Pendiente antes de la entrega:** desplegar `main` (ejecutar migraciones 008 y 009 en Neon), probar en el navegador el recorrido completo, actualizar manuales/video y los documentos de defensa (conteo de pruebas y trabajo futuro). Fases 3.11 y 3.12 quedan como opcionales.
 - **Fase 4 (instalable, impresión de prueba, demo, README) = HECHA**: existen `manifest.webmanifest`, service worker sin caché, `/staff/imprimir/prueba` y `manage.py cargar-demo`; el README ya no afirma nada que el código no demuestre.
 - Después de cada fase se debe aplicar la migración nueva en **Neon** (la base de producción) antes de desplegar; si no, la página falla en producción aunque las pruebas locales pasen.

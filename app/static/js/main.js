@@ -14,7 +14,7 @@ function esc(texto) {
 document.addEventListener('DOMContentLoaded', () => {
     // PWA (Fase 4): service worker mínimo, sin caché de datos.
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
     const bannerSinConexion = document.getElementById('banner-sin-conexion');

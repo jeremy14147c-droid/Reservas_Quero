@@ -1,7 +1,7 @@
 """Fábrica de la aplicación Flask (Application Factory)."""
 import os
 
-from flask import Flask, render_template, request, flash, redirect, url_for
+from flask import Flask, render_template, request, flash, redirect, url_for, send_from_directory
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 
@@ -87,6 +87,17 @@ def create_app(config_class=Config):
     def favicon():
         """Evita el 404 cosmético: el navegador pide .ico y servimos el SVG del repo."""
         return redirect(url_for("static", filename="img/favicon.svg"))
+
+    @app.route("/sw.js")
+    def service_worker():
+        """Sirve el service worker desde la raíz para que su alcance sea toda la app.
+        Registrado en /static/sw.js su alcance sería solo /static/ y la PWA no sería instalable.
+        No guarda datos: solo cumple el requisito de instalación (ver sw.js).
+        """
+        respuesta = send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
+        respuesta.headers["Cache-Control"] = "no-cache"
+        respuesta.headers["Service-Worker-Allowed"] = "/"
+        return respuesta
 
     from app.publico import publico_bp
     from app.auth import auth_bp
