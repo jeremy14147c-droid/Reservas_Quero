@@ -578,8 +578,33 @@ function pintarFranjas() {
         </div>`;
     });
     contenedorFranjas.innerHTML = html;
-}
 
+}
+function pintarCerradas() {
+    const lista = datosDia.cerradas || [];
+    const conteo = document.getElementById('conteo-cerradas');
+    const panel = document.getElementById('panel-cerradas');
+    if (conteo) conteo.textContent = lista.length;
+    if (!panel) return;
+    if (!lista.length) {
+        panel.innerHTML = '<p class="text-muted small mb-0 text-center py-2">No hay reservas cerradas hoy.</p>';
+        return;
+    }
+    panel.innerHTML = '<div class="list-group list-group-flush">' + lista.map(r => `
+        <div class="list-group-item px-2 py-2 d-flex justify-content-between align-items-start">
+            <div>
+                <strong class="small">${esc(r.cliente_nombre)}</strong>
+                <span class="badge bg-dark badge-capa">${esc(r.codigo)}</span>
+                <span class="badge bg-secondary badge-capa">${esc(r.estado)}</span>
+                <div class="small text-muted">
+                    ${hora12(r.hora)} · ${r.cantidad_personas} pax
+                    ${r.motivo ? ' · ' + esc(r.motivo) : ''}
+                </div>
+            </div>
+            <a href="/staff/reserva/${r.reserva_id}" class="btn btn-outline-secondary btn-sm">Ver</a>
+        </div>
+    `).join('') + '</div>';
+}
 /* Barra de progreso de una franja ("Personas 16/55"), coloreada por el nivel DE LA FRANJA
    (lo calcula fn_carga_dia en SQL: aquí solo se pinta). El texto nunca se corta. */
 function barraOcupacion(etiqueta, valor, limite, nivel) {
@@ -612,7 +637,7 @@ function tarjetaReserva(r) {
         acciones = '<div class="small text-success mt-2"><i class="bi bi-check2-circle"></i> Ya llegó</div>';
     }
     return `
-    <div class="card card-reserva mb-2 ${borde} ${atrasada}" id="res-${r.reserva_id}">
+    <div class="card card-reserva mb-2 USDborde} ${atrasada}" id="res-${r.reserva_id}">
         <div class="card-body p-2">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
@@ -628,7 +653,7 @@ function tarjetaReserva(r) {
                 </div>
                 <div class="dropdown menu-acciones">
                     <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown">&#8942;</button>
-                    ${menuContacto(r, false)}
+menuContacto(r, false)}
                 </div>
             </div>
             ${acciones}
@@ -664,7 +689,7 @@ function menuContacto(r, esPendiente) {
     const wa = 'https://wa.me/51' + r.cliente_telefono + '?text=' + encodeURIComponent(mensajeWA);
     let items = `
         <li><a class="dropdown-item" href="${wa}" target="_blank" rel="noopener"><i class="bi bi-whatsapp text-success me-2"></i>WhatsApp</a></li>
-        <li><a class="dropdown-item" href="tel:+51${r.cliente_telefono}"><i class="bi bi-telephone me-2"></i>Llamar</a></li>`;
+        <li><a class="dropdown-item" href="tel:+51 USDr.cliente_telefono}"><i class="bi bi-telephone me-2"></i>Llamar</a></li>`;
     if (r.cliente_correo) {
         items += `<li><a class="dropdown-item" href="mailto:${r.cliente_correo}"><i class="bi bi-envelope me-2"></i>Correo</a></li>`;
     }
