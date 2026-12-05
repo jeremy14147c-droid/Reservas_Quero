@@ -32,6 +32,10 @@ yarn-debug.log*
 yarn-error.log*
 .eslintcache
 
+# Respaldos locales de la base (nunca se suben al repositorio)
+respaldos/
+backups/
+
 # Archivos del sistema / IDE
 .DS_Store
 *.pem

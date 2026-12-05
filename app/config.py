@@ -24,6 +24,7 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-cambiar-en-produccion")
     DATABASE_URL = os.getenv("DATABASE_URL")
     BASE_URL = os.getenv("BASE_URL", "http://localhost:5000")
+    APP_VERSION = os.getenv("APP_VERSION", "3.15.0")
 
     # Constante para semáforo de disponibilidad (AGENTS.md sección 7)
     PORC_POCAS = 25
