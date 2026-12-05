@@ -4,14 +4,14 @@ Archivo para el equipo y el agente. Si algo contradice a otro documento del repo
 **El plazo de entrega se amplió al domingo 06/12/2026.** Hasta entonces manda la sección 2b (ronda de correcciones críticas); la sección 2 queda como historial.
 
 ## 1. Dónde estamos (verificado contra `git` y el código)
-- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1, S2, 3.7, 3.8, 3.9, **3.10, 3.11** y la Fase 4 recortada (**169 pruebas en verde al momento de ese despliegue**). La Fase 3.13 está integrada en `main` con **181 pruebas en verde**; falta aplicar la migración 010 en Neon y desplegarla.
+- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1, S2, 3.7, 3.8, 3.9, **3.10, 3.11** y la Fase 4 recortada (**169 pruebas en verde al momento de ese despliegue**). La Fase 3.13 está integrada en `main` con **182 pruebas en verde**; falta aplicar la migración 010 en Neon y desplegarla.
   más tres commits `apoyo` posteriores (arreglos en `reservar.html`, `pedir.html` y `base_cliente.html`: cambio de fecha por GET, horas sin segundos, `esc()` en el carrito).
 - **Fase 3.7 (pago con comprobante) = INTEGRADA en `main`** (rama `fase-3-7` fusionada). Incluye subida con Pillow, retención, botón único de confirmación, motivo de rechazo OPCIONAL y pruebas de comprobantes.
 - **Fase 3.8 (correcciones verificadas) = INTEGRADA en `main`**: `canal`/`creado_por` se guardan (tope web funciona), bootstrap solo crea cuentas si no hay admin, cookie sin `sesion_version` se rechaza, carrito se limpia al confirmar el servidor, acordeón multi-categoría, offcanvas derecho en escritorio, validación visible, favicon y "Abierto ahora" por horario.
 - **Fase 3.9 = INTEGRADA en `main`**: `config_local.max_personas_reserva` (migración 008, por defecto 15), rechazo sin motivo en reservas y pedidos, botones "Rechazar todas (N)" con endpoints API, fecha/hora resaltadas. **Aplicar la 008 en Neon antes de desplegar.**
 - **Fase 3.10 = HECHA en `main`**: contador de gente sin reserva (`ocupacion_sin_reserva`, migración 009), API `/api/v1/sin-reserva/sumar|restar`, panel "Sin reserva ahora" con un solo + y − (un toque cambia 1; mantener presionado acelera) en la pizarra; `fn_carga_dia` suma esa ocupación. **Aplicar la 009 en Neon antes de desplegar.**
 - **Fase 3.11 = HECHA en `main`**: el panel del staff usa la identidad visual del sitio (colores, tipografía y logo), el login lleva directo a la pizarra, el menú ya no muestra la carta pública, el interruptor "Local abierto" bloquea reservas y pedidos web (el staff sí puede operar), y la cola de pedidos permite ver los platos con un toque o pulsación larga, aceptando o rechazando (motivo opcional) desde el mismo detalle. Pruebas nuevas en `tests/test_fase3_11.py`.
-- **Fase 4 recortada = HECHA en lo esencial**: `manifest.webmanifest` + íconos + service worker sin caché, `/staff/imprimir/prueba`, `manage.py cargar-demo`, README real. Suite al cierre de esa fase: **169 pruebas en verde**; tras la 3.13: **181**.
+- **Fase 4 recortada = HECHA en lo esencial**: `manifest.webmanifest` + íconos + service worker sin caché, `/staff/imprimir/prueba`, `manage.py cargar-demo`, README real. Suite al cierre de esa fase: **169 pruebas en verde**; tras la 3.13 y su corrección de zona horaria: **182**.
 - **Pendiente antes de la entrega:** aplicar en Neon la migración **010** de la Fase 3.13, desplegar `main`, probar en el navegador el recorrido completo, actualizar manuales/video y los documentos de defensa (conteo de pruebas y trabajo futuro). La Fase 3.11 está hecha; la 3.12 queda como opcional.
 - **Fase 4 (instalable, impresión de prueba, demo, README) = HECHA**: existen `manifest.webmanifest`, service worker sin caché, `/staff/imprimir/prueba` y `manage.py cargar-demo`; el README ya no afirma nada que el código no demuestre.
 - Después de cada fase se debe aplicar la migración nueva en **Neon** (la base de producción) antes de desplegar; si no, la página falla en producción aunque las pruebas locales pasen.
@@ -39,7 +39,7 @@ Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sec
 
 | Orden | Fase | Qué | Migración | Estado |
 |---|---|---|---|---|
-| 1 | 3.13 | Pedidos web bloqueados fuera del horario y con el local cerrado; margen de gracia de 15 min (editable) antes de vencer una reserva pendiente; pendientes ordenadas por llegada; aviso de pendientes en otros días | 010 | Integrada en `main` (181 pruebas; falta Neon y despliegue) |
+| 1 | 3.13 | Pedidos web bloqueados fuera del horario y con el local cerrado; margen de gracia de 15 min (editable) antes de vencer una reserva pendiente; pendientes ordenadas por llegada; aviso de pendientes en otros días | 010 | Integrada en `main` (182 pruebas; falta Neon y despliegue) |
 | 2 | 3.14 | Tope total de platos por pedido web (editable); más platos por WhatsApp | 011 | Pendiente |
 | 3 | 3.15 | Rúbrica: respaldo programado (`pg_dump`), cron, monitoreo y plan documentado (el logging estructurado ya existe) | ninguna | Pendiente |
 | 4 | – | Informe, manuales, capturas y anexos (marcadores amarillos del informe) | – | Pendiente |
@@ -57,7 +57,9 @@ Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sec
 
 **Plan por día:** viernes 04/12 = fase 3.13 y despliegue con prueba real de pedido y reserva; sábado 05/12 = 3.14, 3.15, informe y capturas; domingo 06/12 = solo entrega, sin cambios de código.
 
-**Estado de la 3.13 (04/12/2026):** integrada en `main` y con **181 pruebas en verde**. La migración **010** ya se aplicó en la base local; para producción falta ejecutarla en Neon y desplegar. La verificación visual en navegador y la prueba real en Render + Neon siguen pendientes.
+**Estado de la 3.13 (04/12/2026):** integrada en `main` y con **182 pruebas en verde**. La migración **010** ya se aplicó en la base local; para producción falta ejecutarla en Neon y desplegar. La verificación visual en navegador y la prueba real en Render + Neon siguen pendientes.
+
+**Corrección de zona horaria (04/12/2026):** el vencimiento automático comparaba `fecha + hora` (TIMESTAMP sin zona) contra `ahora` (TIMESTAMPTZ). En Neon la sesión suele estar en UTC, así que una reserva de 9:00 pm podía rechazarse a las 8:30 pm de Lima. Ahora el SQL compara explícitamente con `AT TIME ZONE 'America/Lima'` para pendientes y para confirmadas. No requiere migración nueva; sí requiere desplegar el código corregido.
 
 ## 3. Decisiones ya tomadas
 - Franja de 30 min. Tiempo en mesa: 1 a 3 personas 30 min, 4 a 7 personas 60 min, 8 o más 90 min (editables en Configuración).

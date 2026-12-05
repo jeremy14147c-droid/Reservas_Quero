@@ -305,6 +305,48 @@ def test_pendiente_fuera_del_margen_se_rechaza(app, config_f313, limpiar_f313):
         assert "Vencida" in vencida["motivo"]
 
 
+def test_vencimiento_respeta_hora_lima_aunque_postgres_use_utc(
+    app, config_f313, limpiar_f313
+):
+    """Regresión: en Neon la sesión suele estar en UTC.
+
+    Una reserva de 9:00 pm no puede vencer a las 8:30 pm de Lima, y una
+    confirmada de esa misma hora tampoco puede pasar a 'no_llego'. Antes se
+    comparaba un TIMESTAMP sin zona contra un TIMESTAMPTZ y PostgreSQL lo
+    interpretaba con la zona de la sesión (UTC), adelantando el vencimiento.
+    """
+    from app.servicios import reservas as servicio_reservas
+
+    with app.app_context():
+        ejecutar("SET TIME ZONE 'UTC'")
+        _actualizar_config(margen_vencimiento_min=15)
+        ahora = _ahora(20, 30)
+        cliente_id = _crear_cliente("Zona Horaria F313", TELS_F313[4])
+        pendiente = _insertar_reserva(
+            cliente_id, ahora.date(), time(21, 0), codigo="QF313-21P"
+        )
+        confirmada = _insertar_reserva(
+            cliente_id,
+            ahora.date(),
+            time(21, 10),
+            estado="confirmada",
+            codigo="QF313-21C",
+        )
+
+        servicio_reservas.liberar_reservas_vencidas(ahora=ahora)
+
+        estado_pendiente = consultar_uno(
+            "SELECT estado FROM reserva WHERE reserva_id = %s",
+            (pendiente["reserva_id"],),
+        )["estado"]
+        estado_confirmada = consultar_uno(
+            "SELECT estado FROM reserva WHERE reserva_id = %s",
+            (confirmada["reserva_id"],),
+        )["estado"]
+        assert estado_pendiente == "pendiente"
+        assert estado_confirmada == "confirmada"
+
+
 def test_pendientes_se_ordenan_por_creado_en(app, config_f313, limpiar_f313):
     """La solicitud más antigua aparece primero, aunque su hora sea posterior."""
     from app.servicios import reservas as servicio_reservas
