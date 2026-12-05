@@ -52,7 +52,6 @@
                         <div class="col-md-6">
                             <label for="fecha" class="form-label fw-semibold">Fecha *</label>
                             <select class="form-select" id="fecha" name="fecha" required
-                                    onchange="window.location.href='{{ url_for('publico.reservar') }}?fecha=' + encodeURIComponent(this.value);">
                                 {% for f in fechas_permitidas %}
                                     <option value="{{ f }}" {{ 'selected' if f == fecha_sel else '' }}>{{ f }}</option>
                                 {% endfor %}
@@ -179,6 +178,35 @@
                 return;
             }
             if (horaError) horaError.classList.add('d-none');
+        });
+    }
+    // Conservar campos al cambiar de fecha
+    const CLAVE_BORRADOR = 'quero_reserva_borrador';
+    const camposBorrador = ['nombre', 'telefono', 'correo', 'personas', 'nota'];
+    const selectFecha = document.getElementById('fecha');
+
+    try {
+        const guardado = JSON.parse(sessionStorage.getItem(CLAVE_BORRADOR) || 'null');
+        if (guardado) {
+            camposBorrador.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.value && guardado[id]) el.value = guardado[id];
+            });
+            sessionStorage.removeItem(CLAVE_BORRADOR);
+        }
+    } catch (e) {}
+
+    if (selectFecha) {
+        selectFecha.addEventListener('change', function () {
+            try {
+                const datos = {};
+                camposBorrador.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) datos[id] = el.value;
+                });
+                sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify(datos));
+            } catch (e) {}
+            window.location.href = '{{ url_for("publico.reservar") }}?fecha=' + encodeURIComponent(this.value);
         });
     }
 </script>
