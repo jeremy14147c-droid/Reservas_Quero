@@ -171,16 +171,21 @@ def carga_dia(fecha, excluir_reserva=None, dao=None):
 
 # ---------------------------------------------------------------- vencimiento automático (AGENTS.md sección 7)
 
-def liberar_reservas_vencidas(ahora=None, dao=None):
+def liberar_reservas_vencidas(ahora=None, dao=None, config_dao=None):
     """Cierra de forma automática y perezosa las reservas vencidas:
-    - pendiente cuya hora ya pasó -> rechazada ('Vencida: nadie la atendió a tiempo')
+    - pendiente cuya hora + margen_vencimiento_min ya pasó -> rechazada
+      ('Vencida: nadie la atendió a tiempo')
     - confirmada cuya ocupación de mesa terminó -> no_llego ('Automático: no se registró la llegada')
     - llego no cambia.
+    El margen sale de config_local y permite que el staff confirme a tiempo.
     Devuelve un diccionario con el total y desglose de cerradas.
     """
     dao = dao or reserva_dao_default
+    config_dao = config_dao or config_dao_default
     ahora = ahora or ahora_local()
-    rechazadas = dao.liberar_pendientes_vencidas(ahora)
+    config = obtener_config(config_dao)
+    margen = max(0, int(config.get("margen_vencimiento_min", 15) or 0))
+    rechazadas = dao.liberar_pendientes_vencidas(ahora, margen)
     no_llegaron = dao.liberar_confirmadas_vencidas(ahora)
     total = rechazadas + no_llegaron
     if total:
@@ -197,6 +202,18 @@ def liberar_reservas_vencidas(ahora=None, dao=None):
     }
 
 
+def pendientes_otros_dias(fecha, dao=None):
+    """Resumen de solicitudes pendientes que no pertenecen al día visible.
+    La pizarra lo usa para avisar que hay trabajo pendiente en otras fechas."""
+    dao = dao or reserva_dao_default
+    fila = dao.contar_pendientes_otros_dias(fecha) or {}
+    total = int(fila.get("total") or 0)
+    return {
+        "total": total,
+        "fecha_mas_cercana": fila.get("fecha_mas_cercana") if total else None,
+    }
+
+
 # ---------------------------------------------------------------- semáforo público
 
 def horarios_con_semaforo(fecha, dao=None, config_dao=None, ahora=None):
@@ -208,7 +225,7 @@ def horarios_con_semaforo(fecha, dao=None, config_dao=None, ahora=None):
     ahora = ahora or ahora_local()
 
     # Vencimiento perezoso
-    liberar_reservas_vencidas(ahora=ahora, dao=dao)
+    liberar_reservas_vencidas(ahora=ahora, dao=dao, config_dao=config_dao)
 
     config = obtener_config(config_dao)
     anticipacion_min = config.get("anticipacion_min_min", 30)
@@ -592,7 +609,7 @@ def obtener_pizarra(fecha, ver_pasadas=False, dao=None, config_dao=None, cliente
 
     ahora = ahora_local()
     # Vencimiento perezoso
-    liberar_reservas_vencidas(ahora=ahora, dao=dao)
+    liberar_reservas_vencidas(ahora=ahora, dao=dao, config_dao=config_dao)
 
     config = obtener_config(config_dao)
     franjas_sql = carga_dia(fecha, dao=dao)
@@ -666,6 +683,7 @@ def obtener_pizarra(fecha, ver_pasadas=False, dao=None, config_dao=None, cliente
         "nombre_local": config["nombre_local"],
         "franjas": franjas,
         "pendientes": pendientes,
+        "pendientes_otros_dias": pendientes_otros_dias(fecha, dao=dao),
         "franjas_ocultas": franjas_ocultas,
         "ver_pasadas": bool(ver_pasadas),
     }

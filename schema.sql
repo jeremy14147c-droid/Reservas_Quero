@@ -70,6 +70,7 @@ max_personas_reserva   INT NOT NULL DEFAULT 15 CHECK (max_personas_reserva >= 1)
   hora_cierre            TIME NOT NULL,
   dias_max_anticipacion  INT NOT NULL CHECK (dias_max_anticipacion >= 0),
   anticipacion_min_min   SMALLINT NOT NULL DEFAULT 30 CHECK (anticipacion_min_min >= 0), -- minutos de anticipación para reservar por la web
+  margen_vencimiento_min SMALLINT NOT NULL DEFAULT 15 CHECK (margen_vencimiento_min BETWEEN 0 AND 60), -- margen para confirmar una pendiente antes de que venza
   porcentaje_reservable  SMALLINT NULL CHECK (porcentaje_reservable BETWEEN 1 AND 100), -- NULL = 100 %
   abierto                BOOLEAN NOT NULL DEFAULT TRUE,
   -- Contacto y marca del local (Fase 3.4). NULL = dato pendiente: la web

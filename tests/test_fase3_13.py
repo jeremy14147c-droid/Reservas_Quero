@@ -168,6 +168,22 @@ def test_pedido_web_dentro_de_horario_se_acepta(app, config_f313, limpiar_f313):
         assert pedido["tipo"] == "recojo"
 
 
+def test_pedir_avisa_fuera_de_horario_y_deshabilita_el_boton(
+    app, cliente, monkeypatch, config_f313
+):
+    """La página /pedir explica el motivo y no deja enviar fuera de horario."""
+    from app.publico import routes as publico_routes
+
+    with app.app_context():
+        _actualizar_config(abierto=True)
+
+    monkeypatch.setattr(publico_routes, "esta_abierto_ahora", lambda config: False)
+    html = cliente.get("/pedir").get_data(as_text=True)
+    assert "fuera del horario de atención" in html
+    assert 'id="btn-enviar-pedido"' in html
+    assert "disabled aria-disabled" in html
+
+
 def test_pedido_web_con_interruptor_cerrado_mensaje_distinto(app, config_f313, limpiar_f313):
     """El botón 'Local abierto' apagado tiene un mensaje distinto al de fuera de horario."""
     from app.servicios import pedidos as servicio_pedidos

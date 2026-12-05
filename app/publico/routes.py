@@ -7,6 +7,7 @@ from app.servicios import configuracion as servicio_configuracion
 from app.servicios import carta as servicio_carta
 from app.servicios import reservas as servicio_reservas
 from app.servicios import pedidos as servicio_pedidos
+from app.servicios.marca import esta_abierto_ahora
 
 publico_bp = Blueprint("publico", __name__)
 
@@ -112,6 +113,10 @@ def pedir():
     ajusta si faltó algo y lo acepta: recién ahí se muestra la forma de pago al cliente.
     """
     config = _config_basica()
+    # Fase 3.13: la web de pedidos se bloquea por el interruptor O por el horario.
+    config["abierto_ahora"] = esta_abierto_ahora(
+        servicio_configuracion.obtener_config_local()
+    )
     carta_datos = servicio_carta.obtener_carta_publica()
     complementos = servicio_carta.obtener_platos_complementarios(limite=3)
 

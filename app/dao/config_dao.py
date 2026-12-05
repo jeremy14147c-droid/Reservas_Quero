@@ -31,6 +31,7 @@ class ConfigDAO:
                 hora_cierre = %s,
                 dias_max_anticipacion = %s,
                 anticipacion_min_min = %s,
+                margen_vencimiento_min = %s,
                 porcentaje_reservable = %s,
                 abierto = %s,
                 whatsapp_numero = %s,

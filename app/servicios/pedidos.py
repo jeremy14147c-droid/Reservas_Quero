@@ -23,6 +23,7 @@ from app.dao.comprobante_dao import ComprobanteDAO
 from app.utils import normalizar_telefono
 from app.servicios import clientes as servicio_clientes
 from app.servicios import archivos as servicio_archivos
+from app.servicios.marca import esta_abierto_ahora
 
 pedido_dao_default = PedidoDAO()
 carta_dao_default = CartaDAO()
@@ -105,8 +106,11 @@ def _validar_items(items, carta_dao=None):
 
 # ---------------------------------------------------------------- creación
 
-def crear_pedido_recojo_web(datos, dao=None, cliente_dao=None, carta_dao=None, config_dao=None):
-    """Pedido de recojo pedido por la web: nace 'pendiente'."""
+def crear_pedido_recojo_web(datos, dao=None, cliente_dao=None, carta_dao=None,
+                            config_dao=None, ahora=None):
+    """Pedido de recojo pedido por la web: nace 'pendiente'.
+    Solo entra si el local está abierto AHORA: interruptor Y horario de atención.
+    """
     dao = dao or pedido_dao_default
     cliente_dao = cliente_dao or cliente_dao_default
     carta_dao = carta_dao or carta_dao_default
@@ -118,6 +122,13 @@ def crear_pedido_recojo_web(datos, dao=None, cliente_dao=None, carta_dao=None, c
         raise ValueError(
             "El local está cerrado en este momento. No se pueden hacer pedidos por la web; "
             "vuelve cuando abramos."
+        )
+    # Fase 3.13: además del interruptor, el pedido web respeta el horario del local.
+    # La reserva web NO se bloquea por la hora del día (solo por el interruptor).
+    if not esta_abierto_ahora(config, ahora):
+        raise ValueError(
+            "El local está fuera del horario de atención. No se pueden hacer pedidos "
+            "por la web en este momento; vuelve dentro de nuestro horario."
         )
 
     nombre = (datos.get("nombre") or "").strip()

@@ -98,6 +98,13 @@
     </div>
 </div>
 
+<!-- Fase 3.13: aviso de solicitudes pendientes en otras fechas -->
+<div id="aviso-otros-dias" class="alert alert-warning d-none d-flex flex-wrap align-items-center gap-2 py-2 mb-3" role="alert">
+    <i class="bi bi-calendar-event"></i>
+    <span id="texto-otros-dias"></span>
+    <a href="#" id="enlace-otros-dias" class="alert-link ms-auto">Ver esa fecha</a>
+</div>
+
 <!-- Fase 3.10/3.11: gente SIN reserva que ocupa mesa ahora (solo aplica al día de hoy) -->
 <div class="card shadow-sm border-0 mb-3 d-none" id="contador-sin-reserva">
     <div class="card-body p-2 d-flex flex-wrap align-items-center gap-2">
@@ -340,6 +347,31 @@ function pintar() {
     pintarPendientes();
     pintarFranjas();
     pintarSinReserva();
+    pintarOtrosDias();
+}
+
+/* Aviso de pendientes en otras fechas (Fase 3.13). */
+function pintarOtrosDias() {
+    const aviso = document.getElementById('aviso-otros-dias');
+    if (!aviso) return;
+    const info = (datosDia && datosDia.pendientes_otros_dias) || {};
+    const total = info.total || 0;
+    aviso.classList.toggle('d-none', total === 0);
+    if (!total) return;
+
+    const texto = document.getElementById('texto-otros-dias');
+    const enlace = document.getElementById('enlace-otros-dias');
+    texto.textContent = total === 1
+        ? 'Hay 1 solicitud pendiente en otra fecha.'
+        : `Hay ${total} solicitudes pendientes en otras fechas.`;
+
+    if (info.fecha_mas_cercana) {
+        enlace.classList.remove('d-none');
+        enlace.href = '/staff/reservas?fecha=' + encodeURIComponent(info.fecha_mas_cercana);
+        enlace.textContent = 'Ver ' + fechaTexto(info.fecha_mas_cercana);
+    } else {
+        enlace.classList.add('d-none');
+    }
 }
 
 /* ---------------- gente sin reserva (Fase 3.10/3.11) ----------------

@@ -150,10 +150,16 @@ def reservas_dia():
         }
         franjas.append(franja_datos)
 
+    otros_dias = pizarra.get("pendientes_otros_dias") or {}
+
     return respuesta_ok({
         "fecha": _iso(pizarra["fecha"]),
         "franjas": franjas,
         "pendientes": [_serializar_reserva(r) for r in pizarra["pendientes"]],
+        "pendientes_otros_dias": {
+            "total": otros_dias.get("total", 0),
+            "fecha_mas_cercana": _iso(otros_dias.get("fecha_mas_cercana")),
+        },
         "franjas_ocultas": pizarra.get("franjas_ocultas", 0),
         "ver_pasadas": pizarra.get("ver_pasadas", False),
         "sin_reserva_ahora": servicio_sin_reserva.total_actual(),
