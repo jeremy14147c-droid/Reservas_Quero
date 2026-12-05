@@ -470,7 +470,7 @@ body.pagina-cliente {
     position: fixed;
     right: 1rem;
     bottom: 1rem;
-    z-index: 1050;
+    z-index: 1030;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -828,3 +828,9 @@ body.pagina-cliente {
     margin-top: 0.5rem;
 }
 
+/* Evitar doble flecha nativa en select de Bootstrap */
+.pagina-cliente select.form-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
