@@ -96,6 +96,13 @@ def actualizar_config_local(datos, dao=None):
         raise ValueError("El máximo de personas por reserva web debe ser un número entero.")
 
     try:
+        max_platos = int(datos.get("max_platos_pedido", 20))
+        if max_platos < 1:
+            raise ValueError
+    except (TypeError, ValueError):
+        raise ValueError("El tope de platos por pedido web debe ser un número entero mayor o igual a 1.")
+
+    try:
         umbral_alerta = int(datos.get("umbral_alerta_pct", 80))
         if not (1 <= umbral_alerta <= 100):
             raise ValueError("El umbral de alerta debe estar entre 1% y 100%.")
@@ -182,6 +189,7 @@ def actualizar_config_local(datos, dao=None):
         umbral_prep,
         max_web_tel,
         max_personas,
+        max_platos,
         umbral_alerta,
         hora_apertura,
         hora_cierre,

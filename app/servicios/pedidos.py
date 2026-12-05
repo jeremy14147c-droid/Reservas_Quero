@@ -20,7 +20,7 @@ from app.dao.carta_dao import CartaDAO
 from app.dao.cliente_dao import ClienteDAO
 from app.dao.config_dao import ConfigDAO
 from app.dao.comprobante_dao import ComprobanteDAO
-from app.utils import normalizar_telefono
+from app.utils import enlace_whatsapp, normalizar_telefono
 from app.servicios import clientes as servicio_clientes
 from app.servicios import archivos as servicio_archivos
 from app.servicios.marca import esta_abierto_ahora
@@ -55,8 +55,12 @@ def obtener_config(config_dao=None):
 
 # ---------------------------------------------------------------- validaciones
 
-def _validar_items(items, carta_dao=None):
-    """Valida la lista de líneas del pedido con el precio copiado del plato."""
+def _validar_items(items, carta_dao=None, max_platos=None, whatsapp_numero=None):
+    """Valida la lista de líneas del pedido con el precio copiado del plato.
+
+    `max_platos` solo lo usa el pedido web. El staff y la edición del detalle
+    no tienen tope, así que lo llaman sin ese parámetro.
+    """
     carta_dao = carta_dao or carta_dao_default
     if not items or not isinstance(items, list):
         raise ValueError("Agrega al menos un plato al pedido.")
@@ -101,7 +105,27 @@ def _validar_items(items, carta_dao=None):
             base["cantidad"] += linea["cantidad"]
             notas = [nota for nota in (base["nota"], linea["nota"]) if nota]
             base["nota"] = "; ".join(notas) if notas else None
-    return list(combinadas.values())
+
+    lineas_combinadas = list(combinadas.values())
+    if max_platos is not None:
+        total_platos = sum(linea["cantidad"] for linea in lineas_combinadas)
+        if total_platos > max_platos:
+            mensaje = (
+                f"Por la web puedes pedir hasta {max_platos} platos por pedido. "
+                "Para un pedido más grande, escríbenos por WhatsApp"
+            )
+            numero = normalizar_telefono(whatsapp_numero)
+            if numero:
+                enlace = enlace_whatsapp(
+                    numero,
+                    f"¡Hola! Quisiera hacer un pedido con más de {max_platos} platos.",
+                )
+                mensaje = f"{mensaje}: {enlace}"
+            else:
+                mensaje = f"{mensaje}."
+            raise ValueError(mensaje)
+
+    return lineas_combinadas
 
 
 # ---------------------------------------------------------------- creación
@@ -152,7 +176,12 @@ def crear_pedido_recojo_web(datos, dao=None, cliente_dao=None, carta_dao=None,
     if nota and len(nota) > 300:
         raise ValueError("La nota es demasiado larga (máximo 300 caracteres).")
 
-    lineas = _validar_items(datos.get("items"), carta_dao=carta_dao)
+    lineas = _validar_items(
+        datos.get("items"),
+        carta_dao=carta_dao,
+        max_platos=int(config.get("max_platos_pedido") or 20),
+        whatsapp_numero=config.get("whatsapp_numero"),
+    )
     cliente = servicio_clientes.obtener_o_crear_cliente(nombre, telefono, correo, dao=cliente_dao)
 
     fila_pedido = dao.insertar_recojo(cliente["cliente_id"], nota)

@@ -112,6 +112,7 @@ def verificar_bd():
     ]
     columnas = [
         ("config_local", "max_personas_reserva"),
+        ("config_local", "max_platos_pedido"),
         ("config_local", "anticipacion_min_min"),
         ("config_local", "margen_vencimiento_min"),
         ("config_local", "porcentaje_reservable"),

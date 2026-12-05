@@ -65,6 +65,7 @@ CREATE TABLE config_local (
   umbral_preparacion_min INT NOT NULL CHECK (umbral_preparacion_min > 0),   -- cocina: pasado este tiempo el pedido se resalta en rojo
   max_reservas_web_por_telefono SMALLINT NOT NULL DEFAULT 2 CHECK (max_reservas_web_por_telefono >= 1), -- tope de reservas pedidas por la web con el mismo teléfono en 24 h (el staff no tiene tope)
 max_personas_reserva   INT NOT NULL DEFAULT 15 CHECK (max_personas_reserva >= 1), -- máximo por reserva web; el staff no tiene tope
+  max_platos_pedido      SMALLINT NOT NULL DEFAULT 20 CHECK (max_platos_pedido >= 1), -- tope total de platos por pedido web; el staff no tiene tope
   umbral_alerta_pct      SMALLINT NOT NULL DEFAULT 80 CHECK (umbral_alerta_pct BETWEEN 1 AND 100), -- a partir de este % de ocupación la franja se marca "alerta"
   hora_apertura          TIME NOT NULL,
   hora_cierre            TIME NOT NULL,

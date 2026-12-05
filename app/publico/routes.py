@@ -114,9 +114,10 @@ def pedir():
     """
     config = _config_basica()
     # Fase 3.13: la web de pedidos se bloquea por el interruptor O por el horario.
-    config["abierto_ahora"] = esta_abierto_ahora(
-        servicio_configuracion.obtener_config_local()
-    )
+    config_local = servicio_configuracion.obtener_config_local()
+    config["abierto_ahora"] = esta_abierto_ahora(config_local)
+    # Fase 3.14: tope total de platos por pedido web (el staff no tiene tope).
+    config["max_platos_pedido"] = (config_local or {}).get("max_platos_pedido", 20)
     carta_datos = servicio_carta.obtener_carta_publica()
     complementos = servicio_carta.obtener_platos_complementarios(limite=3)
 
