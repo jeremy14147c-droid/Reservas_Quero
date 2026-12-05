@@ -172,6 +172,19 @@
                 <h6 class="fw-bold text-dark border-bottom pb-2">
                     <i class="bi bi-list-check me-1 text-danger"></i> Platos en tu pedido
                 </h6>
+                <p id="aviso-tope-platos" data-max="{{ config.max_platos_pedido }}" class="small text-muted mb-2">
+                    <i class="bi bi-bag-check me-1"></i>
+                    Máximo <strong>{{ config.max_platos_pedido }} platos</strong> por pedido web.
+                </p>
+                <div id="alerta-tope-platos" class="alert alert-warning py-2 small d-none" role="alert">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    Tu pedido supera el máximo de {{ config.max_platos_pedido }} platos.
+                    {% if marca.whatsapp_url %}
+                        <a href="{{ marca.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="alert-link">Escríbenos por WhatsApp</a>
+                    {% else %}
+                        Escríbenos por WhatsApp para pedir más.
+                    {% endif %}
+                </div>
                 <div id="lista-items-carrito" class="my-2">
                     <!-- Filas inyectadas por JS -->
                     <div class="text-muted text-center py-3" id="carrito-vacio-aviso">
@@ -319,6 +332,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const carritoTotalPrecio = document.getElementById('carrito-total-precio');
     const itemsJsonInput = document.getElementById('items-json-input');
     const btnEnviarPedido = document.getElementById('btn-enviar-pedido');
+    const avisoTope = document.getElementById('aviso-tope-platos');
+    const alertaTope = document.getElementById('alerta-tope-platos');
+    const maxPlatos = parseInt(avisoTope.dataset.max, 10) || 0;
     // Si el local está cerrado, el botón queda bloqueado aunque el carrito tenga platos.
     const LOCAL_CERRADO = document.getElementById('form-pedido-final').dataset.localAbierto !== '1';
 
@@ -346,12 +362,12 @@ document.addEventListener('DOMContentLoaded', () => {
             barraTotal.textContent = '0.00';
             barraConteo.textContent = '0 platos';
             itemsJsonInput.value = '[]';
+            if (alertaTope) alertaTope.classList.add('d-none');
             if (btnEnviarPedido) btnEnviarPedido.disabled = true;
             guardarCarritoStorage();
             return;
         }
 
-        if (btnEnviarPedido) btnEnviarPedido.disabled = LOCAL_CERRADO;
         barraCarrito.classList.remove('oculto');
 
         let htmlItems = '';
@@ -383,6 +399,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>`;
             }
         });
+
+        const excedeTope = maxPlatos > 0 && totalPlatos > maxPlatos;
+        if (alertaTope) alertaTope.classList.toggle('d-none', !excedeTope);
+        if (btnEnviarPedido) btnEnviarPedido.disabled = LOCAL_CERRADO || excedeTope;
 
         listaCarrito.innerHTML = htmlItems;
         barraConteo.textContent = `${totalPlatos} ${totalPlatos === 1 ? 'plato' : 'platos'}`;

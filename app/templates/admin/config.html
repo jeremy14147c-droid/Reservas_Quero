@@ -157,6 +157,12 @@
                             <div class="form-text">Para grupos mayores el cliente ve el WhatsApp y el teléfono. El staff no tiene tope.</div>
                         </div>
                         <div class="col-md-3">
+                            <label for="max_platos_pedido" class="form-label fw-semibold">Máx. Platos por Pedido Web</label>
+                            <input type="number" min="1" class="form-control" id="max_platos_pedido" name="max_platos_pedido"
+                                   value="{{ config.max_platos_pedido }}" required>
+                            <div class="form-text">Tope total de platos por pedido web. El staff no tiene tope.</div>
+                        </div>
+                        <div class="col-md-3">
                             <label for="dias_max_anticipacion" class="form-label fw-semibold">Días Máx. Anticipación</label>
                             <input type="number" min="0" class="form-control" id="dias_max_anticipacion" name="dias_max_anticipacion"
                                    value="{{ config.dias_max_anticipacion }}" required>

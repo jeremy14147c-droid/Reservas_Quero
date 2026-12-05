@@ -414,6 +414,7 @@ def _formulario_config(config):
         "umbral_preparacion_min": config["umbral_preparacion_min"],
         "max_reservas_web_por_telefono": config["max_reservas_web_por_telefono"],
         "max_personas_reserva": config["max_personas_reserva"],
+        "max_platos_pedido": config.get("max_platos_pedido", 20),
         "umbral_alerta_pct": config["umbral_alerta_pct"],
         "hora_apertura": config["hora_apertura"].strftime("%H:%M"),
         "hora_cierre": config["hora_cierre"].strftime("%H:%M"),

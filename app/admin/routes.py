@@ -27,6 +27,7 @@ def config():
             "umbral_preparacion_min": request.form.get("umbral_preparacion_min"),
             "max_reservas_web_por_telefono": request.form.get("max_reservas_web_por_telefono"),
             "max_personas_reserva": request.form.get("max_personas_reserva"),
+            "max_platos_pedido": request.form.get("max_platos_pedido"),
             "umbral_alerta_pct": request.form.get("umbral_alerta_pct"),
             "hora_apertura": request.form.get("hora_apertura"),
             "hora_cierre": request.form.get("hora_cierre"),

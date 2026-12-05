@@ -1,7 +1,34 @@
 """Pruebas de integración para la Fase 3.5: Carta y pedido en celular."""
 import json
+from datetime import time
 import pytest
 from app.db import consultar_todos, consultar_uno, ejecutar
+
+
+@pytest.fixture
+def config_abierta(app):
+    """Abre el local durante la prueba sin depender de la hora real.
+
+    Desde la Fase 3.13 el pedido web respeta el horario, así que una prueba
+    que envía un pedido válido no puede depender de la hora a la que se corre.
+    """
+    with app.app_context():
+        original = consultar_uno(
+            "SELECT abierto, hora_apertura, hora_cierre "
+            "FROM config_local WHERE config_id = 1"
+        )
+        ejecutar(
+            "UPDATE config_local SET abierto = TRUE, hora_apertura = %s, "
+            "hora_cierre = %s WHERE config_id = 1",
+            (time(0, 0), time(23, 59, 59)),
+        )
+    yield
+    with app.app_context():
+        ejecutar(
+            "UPDATE config_local SET abierto = %s, hora_apertura = %s, "
+            "hora_cierre = %s WHERE config_id = 1",
+            (original["abierto"], original["hora_apertura"], original["hora_cierre"]),
+        )
 
 
 def test_pedir_get_renderiza_categorias_y_platos(cliente):
@@ -23,7 +50,7 @@ def test_carta_publica_solo_lectura_acordeon(cliente):
     assert b"acordeonCartaPublica" in resp.data
 
 
-def test_post_pedir_crea_pedido_recojo(cliente, app):
+def test_post_pedir_crea_pedido_recojo(cliente, app, config_abierta):
     """Verifica que enviar un pedido válido por POST /pedir lo registre en la BD y redirija a su seguimiento.
 
     Al terminar borra el pedido de prueba para no dejar pedidos falsos en la
@@ -71,7 +98,7 @@ def test_post_pedir_crea_pedido_recojo(cliente, app):
             )
 
 
-def test_post_pedir_rechaza_plato_agotado(cliente, app):
+def test_post_pedir_rechaza_plato_agotado(cliente, app, config_abierta):
     """Comprueba que intentar pedir un plato con disponible = FALSE sea rechazado por el servidor.
 
     Si la base no tiene ningún plato agotado, esta prueba marca uno temporalmente
