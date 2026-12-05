@@ -79,7 +79,7 @@ Para comprobar que la base de datos, las funciones de ocupación y los endpoints
 ```bash
 .venv\Scripts\python.exe -m pytest -q
 ```
-La suite completa debe quedar en verde (189 pruebas al cierre de la Fase 3.14).
+La suite completa debe quedar en verde (196 pruebas al cierre de la Fase 3.15).
 
 ### Paso 8: Iniciar el servidor web de desarrollo
 ```bash
@@ -102,8 +102,10 @@ psql "$DATABASE_URL" -f migraciones/001_duracion_por_grupo.sql
 # ... 002 a 007 ...
 psql "$DATABASE_URL" -f migraciones/008_max_personas_reserva.sql
 psql "$DATABASE_URL" -f migraciones/009_ocupacion_sin_reserva.sql
+psql "$DATABASE_URL" -f migraciones/010_margen_vencimiento.sql
+psql "$DATABASE_URL" -f migraciones/011_max_platos_pedido.sql
 ```
-En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica la 008 y la 009 antes de desplegar**; si falta la 008, la web falla al leer `max_personas_reserva`, y si falta la 009 falla la pizarra (contador de gente sin reserva).
+En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica todas las migraciones pendientes antes de desplegar**; si falta la 008, la web falla al leer `max_personas_reserva`; si falta la 010, falla el margen de vencimiento; y si falta la 011, falla el tope de platos por pedido web.
 Los scripts son repetibles (`IF NOT EXISTS`), así que no hay problema si se ejecutan dos veces.
 
 Para comprobar que una base (por ejemplo la de Neon) tiene todo lo que el código necesita:
@@ -144,3 +146,29 @@ El sistema **no opera offline**. Si se corta la conexión a internet o falla la 
 1. Muestra un banner superior permanente: *"Sin conexión: no se puede operar"*.
 2. Bloquea de inmediato todos los botones y acciones operativas (`data-requiere-conexion`) para proteger la integridad de los datos.
 3. Al volver la red, quita el banner y reanuda las consultas en tiempo real.
+
+---
+
+## 9. Respaldos y limpieza programada
+Genera un respaldo SQL fechado de la base:
+
+```bash
+python manage.py respaldar-bd --salida respaldos
+```
+
+El archivo queda en `respaldos/quero_AAAAMMDD_HHMMSS.sql` y esa carpeta está ignorada por Git. En Windows, si `pg_dump` no está en el `PATH`, define `PG_DUMP` con la ruta completa.
+
+El repositorio incluye `.github/workflows/respaldo.yml` para ejecutar todos los días el respaldo, `liberar-vencidas` y `limpiar-comprobantes --dias 30`. Para activarlo, configura el secreto `DATABASE_URL` en GitHub Actions y ejecútalo una vez con **Run workflow**. El respaldo se guarda como artefacto durante 30 días.
+
+La restauración, la retención y la alternativa con Render se explican en `MANUAL_TECNICO.md` (Anexo A.5).
+
+---
+
+## 10. Monitoreo y salud
+El endpoint público `/api/v1/salud` devuelve el estado de la base y la versión:
+
+```json
+{"ok": true, "datos": {"estado": "vivo", "base_datos": "ok", "version": "3.15.0"}}
+```
+
+Si PostgreSQL no responde, devuelve HTTP 503 con `base_datos: "error"`. Se puede conectar un monitor externo gratuito (UptimeRobot o Better Stack) a esa URL cada 5 minutos. Las métricas clave y el procedimiento ante caídas están en `MANUAL_TECNICO.md` (Anexo A.6).
