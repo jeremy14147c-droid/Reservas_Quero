@@ -132,6 +132,15 @@ def actualizar_config_local(datos, dao=None):
     except (TypeError, ValueError):
         raise ValueError("La anticipación mínima debe ser un número entero mayor o igual a 0.")
 
+    try:
+        valor_margen = datos.get("margen_vencimiento_min")
+        # Si el formulario aún no trae el campo, se usa el valor inicial (15).
+        margen_vencimiento = 15 if valor_margen in (None, "") else int(valor_margen)
+        if not (0 <= margen_vencimiento <= 60):
+            raise ValueError("El margen de vencimiento debe estar entre 0 y 60 minutos.")
+    except (TypeError, ValueError):
+        raise ValueError("El margen de vencimiento debe ser un número entero entre 0 y 60 minutos.")
+
     porc_reservable = datos.get("porcentaje_reservable")
     porc_reservable_val = None
     if porc_reservable not in (None, ""):
@@ -178,6 +187,7 @@ def actualizar_config_local(datos, dao=None):
         hora_cierre,
         dias_max,
         anticipacion_min,
+        margen_vencimiento,
         porc_reservable_val,
         abierto,
         whatsapp_numero,

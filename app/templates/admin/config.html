@@ -168,6 +168,12 @@
                                    value="{{ config.anticipacion_min_min }}" required>
                             <div class="form-text">Minutos mínimos de anticipación para reservar por la web.</div>
                         </div>
+                        <div class="col-md-3">
+                            <label for="margen_vencimiento_min" class="form-label fw-semibold">Margen Vencimiento (min)</label>
+                            <input type="number" min="0" max="60" class="form-control" id="margen_vencimiento_min" name="margen_vencimiento_min"
+                                   value="{{ config.margen_vencimiento_min }}" required>
+                            <div class="form-text">Tiempo extra para confirmar una solicitud pendiente. De 0 a 60 min.</div>
+                        </div>
                     </div>
 
                     <!-- Bloque 5: Contacto y marca (Fase 3.4) -->

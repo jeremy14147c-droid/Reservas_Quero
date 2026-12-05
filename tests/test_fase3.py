@@ -5,10 +5,27 @@ el pedido local que nace en_preparación, validaciones de líneas (plato agotado
 cantidad, cliente y consentimiento) y el formato de las rutas JSON de cola y cocina
 (incluido el 401 sin sesión).
 """
+from datetime import datetime, time
+from zoneinfo import ZoneInfo
+
 import pytest
 
 from app.db import consultar_uno, ejecutar
 from app.servicios import pedidos as servicio_pedidos
+
+ZONA_LIMA = ZoneInfo("America/Lima")
+# Fase 3.13: los pedidos web solo entran dentro del horario. Estas pruebas no
+# tratan sobre horarios, así que fijan una hora de Lima que siempre está abierta.
+AHORA_PEDIDO_WEB = datetime.combine(
+    datetime.now(ZONA_LIMA).date(), time(18, 0), tzinfo=ZONA_LIMA
+)
+
+
+def crear_pedido_web(datos, **kwargs):
+    """Crea un pedido web fijando una hora dentro del horario de atención."""
+    kwargs.setdefault("ahora", AHORA_PEDIDO_WEB)
+    return servicio_pedidos.crear_pedido_recojo_web(datos, **kwargs)
+
 
 TELS_F3 = ('955666001', '955666002', '955666003')
 
@@ -65,7 +82,7 @@ def datos_recojo(plato_id, telefono, nombre="Cliente F3", cantidad=2):
 def test_transiciones_validas_e_invalidas(app, limpiar_pedidos_f3):
     with app.app_context():
         plato = pedidos_y_plato()
-        pedido = servicio_pedidos.crear_pedido_recojo_web(
+        pedido = crear_pedido_web(
             datos_recojo(plato["plato_id"], TELS_F3[0]))
         pid = pedido["pedido_id"]
 
@@ -81,7 +98,7 @@ def test_transiciones_validas_e_invalidas(app, limpiar_pedidos_f3):
             servicio_pedidos.transicion_pedido(pid, "listo")
 
         # rechazar NO exige motivo: el motivo es opcional (decisión del 01/12/2026)
-        ped2 = servicio_pedidos.crear_pedido_recojo_web(
+        ped2 = crear_pedido_web(
             datos_recojo(plato["plato_id"], TELS_F3[1]))
         out2 = servicio_pedidos.transicion_pedido(ped2["pedido_id"], "rechazado")
         assert out2["estado"] == "rechazado"
@@ -94,7 +111,7 @@ def test_transiciones_validas_e_invalidas(app, limpiar_pedidos_f3):
 def test_cocina_solo_cuando_queda_cobrado(app, limpiar_pedidos_f3):
     with app.app_context():
         plato = pedidos_y_plato()
-        pedido = servicio_pedidos.crear_pedido_recojo_web(
+        pedido = crear_pedido_web(
             datos_recojo(plato["plato_id"], TELS_F3[0]))
         pid = pedido["pedido_id"]
 
@@ -121,7 +138,7 @@ def test_cocina_solo_cuando_queda_cobrado(app, limpiar_pedidos_f3):
 def test_no_se_puede_pagar_de_mas(app, limpiar_pedidos_f3):
     with app.app_context():
         plato = pedidos_y_plato()
-        pedido = servicio_pedidos.crear_pedido_recojo_web(
+        pedido = crear_pedido_web(
             datos_recojo(plato["plato_id"], TELS_F3[2]))
         pid = pedido["pedido_id"]
         servicio_pedidos.transicion_pedido(pid, "aceptado")
@@ -149,7 +166,7 @@ def test_resumen_y_pedido_local_staff(app, limpiar_pedidos_f3):
     with app.app_context():
         plato = pedidos_y_plato()
         precio = float(plato["precio"])
-        pedido = servicio_pedidos.crear_pedido_recojo_web(
+        pedido = crear_pedido_web(
             datos_recojo(plato["plato_id"], TELS_F3[0], cantidad=3))
         pid = pedido["pedido_id"]
 
@@ -186,7 +203,7 @@ def test_lineas_plato_agotado_y_cantidad(app, limpiar_pedidos_f3):
             ejecutar("UPDATE plato SET disponible = FALSE WHERE plato_id = %s",
                      (plato["plato_id"],))
             with pytest.raises(ValueError, match="agotado"):
-                servicio_pedidos.crear_pedido_recojo_web(
+                crear_pedido_web(
                     datos_recojo(plato["plato_id"], TELS_F3[0]))
         finally:
             ejecutar("UPDATE plato SET disponible = TRUE WHERE plato_id = %s",
@@ -194,12 +211,12 @@ def test_lineas_plato_agotado_y_cantidad(app, limpiar_pedidos_f3):
 
         # cantidad 0 se rechaza
         with pytest.raises(ValueError, match="cantidad"):
-            servicio_pedidos.crear_pedido_recojo_web(
+            crear_pedido_web(
                 datos_recojo(plato["plato_id"], TELS_F3[0], cantidad=0))
 
         # plato inexistente se rechaza
         with pytest.raises(ValueError):
-            servicio_pedidos.crear_pedido_recojo_web(
+            crear_pedido_web(
                 datos_recojo(999999, TELS_F3[0]))
 
 
@@ -211,18 +228,18 @@ def test_recojo_por_la_web_exige_cliente(app, limpiar_pedidos_f3):
         with pytest.raises(ValueError, match="obligatorio"):
             datos = datos_recojo(plato["plato_id"], TELS_F3[0])
             datos["nombre"] = ""
-            servicio_pedidos.crear_pedido_recojo_web(datos)
+            crear_pedido_web(datos)
 
         # teléfono inválido (no empieza en 9 y tiene 9 dígitos)
         with pytest.raises(ValueError, match="teléfono"):
-            servicio_pedidos.crear_pedido_recojo_web(
+            crear_pedido_web(
                 datos_recojo(plato["plato_id"], "299988877"))
 
         # sin consentimiento de datos
         with pytest.raises(ValueError, match="consentimiento"):
             datos = datos_recojo(plato["plato_id"], TELS_F3[0])
             datos["acepta_datos"] = ""
-            servicio_pedidos.crear_pedido_recojo_web(datos)
+            crear_pedido_web(datos)
 
 
 # ---------------------------------------------------------------- API JSON
@@ -258,7 +275,7 @@ def test_api_pedidos_acciones(app, cliente, usuario_prueba, limpiar_pedidos_f3):
 
     with app.app_context():
         plato = pedidos_y_plato()
-        pedido = servicio_pedidos.crear_pedido_recojo_web(
+        pedido = crear_pedido_web(
             datos_recojo(plato["plato_id"], TELS_F3[0]))
         pid = pedido["pedido_id"]
 

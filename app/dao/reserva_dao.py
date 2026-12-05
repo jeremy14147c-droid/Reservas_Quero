@@ -147,15 +147,31 @@ class ReservaDAO:
             FROM reserva r
             JOIN cliente c ON r.cliente_id = c.cliente_id
             WHERE r.fecha = %s
-            ORDER BY r.hora, r.reserva_id
+            ORDER BY CASE WHEN r.estado = 'pendiente' THEN r.creado_en END ASC,
+                     r.hora, r.reserva_id
             """,
             (fecha,)
         )
 
     def listar_pendientes_del_dia(self, fecha):
-        """Solo las solicitudes pendientes de una fecha (para 'Rechazar todas')."""
+        """Solo las solicitudes pendientes de una fecha (para 'Rechazar todas').
+        Se ordenan por llegada (creado_en), no por la hora reservada.
+        """
         return consultar_todos(
-            "SELECT reserva_id FROM reserva WHERE fecha = %s AND estado = 'pendiente' ORDER BY hora",
+            "SELECT reserva_id FROM reserva "
+            "WHERE fecha = %s AND estado = 'pendiente' ORDER BY creado_en, reserva_id",
+            (fecha,)
+        )
+
+    def contar_pendientes_otros_dias(self, fecha):
+        """Cuenta las solicitudes pendientes de fechas distintas a la pizarra visible
+        y devuelve la fecha más cercana para avisar al staff."""
+        return consultar_uno(
+            """
+            SELECT count(*)::int AS total, min(fecha) AS fecha_mas_cercana
+            FROM reserva
+            WHERE estado = 'pendiente' AND fecha <> %s
+            """,
             (fecha,)
         )
 
@@ -189,8 +205,10 @@ class ReservaDAO:
             (nueva_hora, hora_anterior, excede_cupo, reserva_id)
         )
 
-    def liberar_pendientes_vencidas(self, ahora):
-        """Cierra reservas pendientes cuya hora ya pasó a 'rechazada'."""
+    def liberar_pendientes_vencidas(self, ahora, margen_min=15):
+        """Cierra las pendientes cuando ya pasó su hora + margen_vencimiento_min.
+        El margen es configurable para que el staff alcance a confirmar solicitudes
+        que llegaron justo a la hora (Fase 3.13)."""
         filas = ejecutar_retornando_todos(
             """
             UPDATE reserva
@@ -198,10 +216,10 @@ class ReservaDAO:
                 motivo = 'Vencida: nadie la atendió a tiempo',
                 actualizado_en = %s
             WHERE estado = 'pendiente'
-              AND (fecha < %s OR (fecha = %s AND hora <= %s))
+              AND ((fecha + hora) + make_interval(mins => %s)) <= %s
             RETURNING reserva_id
             """,
-            (ahora, ahora.date(), ahora.date(), ahora.time())
+            (ahora, margen_min, ahora)
         )
         return len(filas)
 

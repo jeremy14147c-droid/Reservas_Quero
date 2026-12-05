@@ -32,6 +32,7 @@ def config():
             "hora_cierre": request.form.get("hora_cierre"),
             "dias_max_anticipacion": request.form.get("dias_max_anticipacion"),
             "anticipacion_min_min": request.form.get("anticipacion_min_min"),
+            "margen_vencimiento_min": request.form.get("margen_vencimiento_min"),
             "porcentaje_reservable": request.form.get("porcentaje_reservable"),
             "abierto": "abierto" in request.form,
             "whatsapp_numero": request.form.get("whatsapp_numero"),

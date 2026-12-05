@@ -20,6 +20,11 @@
                     <i class="bi bi-shop me-1"></i> <strong>El local está cerrado en este momento.</strong>
                     No se pueden enviar pedidos por la web; vuelve cuando abramos.
                 </div>
+            {% elif not config.abierto_ahora %}
+                <div class="alert alert-warning py-2 mb-0">
+                    <i class="bi bi-clock me-1"></i> <strong>Estamos fuera del horario de atención.</strong>
+                    Los pedidos por la web se aceptan dentro de nuestro horario.
+                </div>
             {% endif %}
         </div>
 
@@ -155,7 +160,7 @@
     <div class="offcanvas-body p-3 p-md-4">
         
         <form method="POST" action="{{ url_for('publico.pedir') }}" id="form-pedido-final"
-              data-local-abierto="{{ '1' if config.abierto else '0' }}">
+              data-local-abierto="{{ '1' if config.abierto_ahora else '0' }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <!-- Campo trampa (honeypot) anti bots -->
             <input type="text" name="pagina_web" class="d-none" tabindex="-1" autocomplete="off">
@@ -255,7 +260,7 @@
 
             <div class="d-grid mb-3">
                 <button type="submit" class="btn btn-danger btn-lg fw-bold shadow py-3" id="btn-enviar-pedido"
-                        {% if config.abierto %}data-requiere-conexion{% else %}disabled aria-disabled="true"{% endif %}>
+                        {% if config.abierto_ahora %}data-requiere-conexion{% else %}disabled aria-disabled="true"{% endif %}>
                     <i class="bi bi-send-fill me-2"></i> Confirmar y Enviar Pedido
                 </button>
             </div>

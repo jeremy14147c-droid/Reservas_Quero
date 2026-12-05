@@ -3,7 +3,13 @@
 La pulsación larga y el aspecto del modal se verifican a mano en el navegador;
 aquí se comprueba el HTML del modal y el contrato JSON que lo alimenta.
 """
+from datetime import datetime, time
+from zoneinfo import ZoneInfo
+
 from app.db import consultar_uno, ejecutar
+
+
+ZONA_LIMA = ZoneInfo("America/Lima")
 
 
 def _login(cliente, correo="admin_test@quero.pe"):
@@ -32,12 +38,17 @@ def test_api_detalle_pedido_trae_los_platos_para_el_modal(cliente, app, usuario_
         ultimo_antes = consultar_uno(
             "SELECT COALESCE(MAX(pedido_id), 0) AS ultimo FROM pedido"
         )["ultimo"]
-        pedido = servicio_pedidos.crear_pedido_recojo_web({
-            "nombre": "Cliente Modal",
-            "telefono": "986222333",
-            "acepta_datos": "si",
-            "items": [{"plato_id": plato["plato_id"], "cantidad": 2}],
-        })
+        pedido = servicio_pedidos.crear_pedido_recojo_web(
+            {
+                "nombre": "Cliente Modal",
+                "telefono": "986222333",
+                "acepta_datos": "si",
+                "items": [{"plato_id": plato["plato_id"], "cantidad": 2}],
+            },
+            ahora=datetime.combine(
+                datetime.now(ZONA_LIMA).date(), time(18, 0), tzinfo=ZONA_LIMA
+            ),
+        )
         pid = pedido["pedido_id"]
 
     try:
