@@ -44,3 +44,15 @@ Quedan como cosméticos/no reproducidos los puntos de las secciones D y E.
 
 ## E. No reproducido todavía
 - "Al aceptar algunas reservas no se ven en el panel de reservas" (reportado por Eliú). No se encontró la causa leyendo el código. Para reproducirlo hay que anotar fecha, hora, estado y canal de una reserva que falle y revisar la consulta de `/api/v1/reservas/dia`, el vencimiento automático (`liberar_reservas_vencidas`) y el filtro "Ver horas anteriores" de la pizarra (hoy solo muestra franjas futuras por defecto).
+
+## F. Reportes del 02 al 04/12/2026 con causa localizada en el código (`main`, commit d1ef94b)
+| # | Reporte | Causa localizada | Corrección (fase) |
+|---|---|---|---|
+| F1 | Se pueden hacer pedidos web fuera del horario de atención | `crear_pedido_recojo_web` (`app/servicios/pedidos.py`) solo evalúa `config.get("abierto")`. `esta_abierto_ahora()` (`app/servicios/marca.py`) ya existe, pero solo la usa la portada para mostrar "Abierto ahora" | 3.13: usar `esta_abierto_ahora(config)` en pedidos web. Reservas web: solo interruptor |
+| F2a | Reservas cercanas a la hora actual "no llegan" al panel | `liberar_pendientes_vencidas` (`app/dao/reserva_dao.py`) rechaza toda pendiente con `hora <= ahora`. Con `anticipacion_min_min` baja (en las pruebas 3 min) la reserva queda como "Vencida" antes de que el staff la vea | 3.13: vence a `hora + margen_vencimiento_min` (15 por defecto, editable) |
+| F2b | Solicitudes de otros días no se ven | `obtener_pizarra` y `dao.listar_del_dia(fecha)` solo traen las pendientes de la fecha visible; no hay aviso global | 3.13: aviso "hay N pendientes en otros días" con enlace a la fecha |
+| F3 | No hay límite de platos por pedido | `MAX_CANTIDAD = 99` es por plato; no existe tope total | 3.14: `config_local.max_platos_pedido` |
+| F4 | Muchas reservas casi a la vez | Las web nacen pendientes y no consumen cupo, así que el riesgo es menor; pero `listar_del_dia` ordena por `hora, reserva_id`, no por llegada | 3.13: ordenar pendientes por `creado_en`; botón de envío ya se deshabilita al enviar |
+
+Para confirmar F2a en Neon: `SELECT reserva_id, fecha, hora, estado, motivo FROM reserva WHERE estado='rechazada' AND motivo LIKE 'Vencida%' ORDER BY reserva_id DESC LIMIT 10;`
+Si el punto E ("al aceptar algunas reservas no se ven en el panel") reaparece, primero descartar F2a y F2b.

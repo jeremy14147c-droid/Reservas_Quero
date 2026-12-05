@@ -480,13 +480,13 @@ Haz:
 Criterio de terminado: pruebo en un celular real o en el modo móvil del navegador: las tarjetas se aceptan y rechazan deslizando y también con botones; no hay accesos repetidos; reporto qué quité y qué probé. Presenta el plan antes de programar.
 ```
 
-### Fase 3.12 – Días de atención: activar y desactivar días (rama `fase-3-12`; migración 010) – SOLO SI SOBRA TIEMPO
+### Fase 3.12 – Días de atención: activar y desactivar días (rama `fase-3-12`; migración 012) – SOLO SI SOBRA TIEMPO
 ```
 Contexto: AGENTS.md secciones 6, 7 y 8, y la pantalla Configuración. Esta es la Fase 3.12. TDD obligatorio.
 
 Objetivo: la administradora decide qué días NO trabaja sin tocar el horario general. Vista semanal con un interruptor por día y navegación entre semanas del mes.
 
-1. Migración 010_dias_cerrados.sql (repetible) y schema.sql: tabla dia_cerrado (fecha DATE PRIMARY KEY, motivo VARCHAR(100) NULL, creado_por INT NULL FK personal, creado_en TIMESTAMPTZ DEFAULT now()). Sin fila = día abierto (según el horario normal).
+1. Migración 012_dias_cerrados.sql (repetible) y schema.sql: tabla dia_cerrado (fecha DATE PRIMARY KEY, motivo VARCHAR(100) NULL, creado_por INT NULL FK personal, creado_en TIMESTAMPTZ DEFAULT now()). Sin fila = día abierto (según el horario normal).
 2. Pantalla Administración > "Días de atención": semana actual (lunes a domingo) con un interruptor por día (activo/cerrado), botones "semana anterior / siguiente" y un resumen del mes. Cambiar un interruptor es un toque. DAO y servicio propios.
 3. Reglas (en el servidor, no solo en pantalla): para una fecha cerrada, la web NO permite reservar ni hacer pedidos PARA ese día; /reservar muestra el día como "Cerrado" y deshabilitado; /pedir muestra "Hoy no atendemos" si hoy está cerrado.
    Sí se puede reservar un día ANTERIOR para un día posterior que esté abierto (si el lunes está cerrado, el domingo se puede reservar para el martes). El staff no se bloquea, solo recibe aviso.
@@ -494,6 +494,55 @@ Objetivo: la administradora decide qué días NO trabaja sin tocar el horario ge
 5. Pruebas: fecha cerrada rechaza reservas y pedidos web; el día anterior sigue reservable para el siguiente abierto; reabrir un día lo habilita; el aviso cuenta bien las reservas afectadas.
 
 Criterio de terminado: cierro el lunes en la vista semanal; la web no deja reservar ni pedir ese día, pero el domingo sí deja reservar para el martes; reabro el lunes y todo vuelve. Presenta el plan antes de programar.
+```
+
+## Fases 3.13 a 3.15 – Ronda de correcciones críticas (plan del 04/12/2026; entrega el domingo 06/12/2026)
+Ejecutar en este orden, una a la vez, con TDD y mostrando salida roja y verde. Leer antes `ESTADO_ACTUAL.md` sección 2b y `FALLOS_VERIFICADOS.md` sección F.
+
+### Fase 3.13 – Horario, vencimiento con margen y pendientes (rama `fase-3-13`; migración 010)
+```
+Contexto: AGENTS.md secciones 7 y 8, ESTADO_ACTUAL.md 2b y FALLOS_VERIFICADOS.md F1, F2a, F2b y F4. TDD obligatorio. No tocar fases cerradas fuera de lo pedido.
+
+Objetivo: (A) no se puede hacer un pedido web fuera del horario ni con el local cerrado por el botón; (B) las reservas pendientes no desaparecen antes de que el staff las atienda; (C) el staff ve todas las pendientes.
+
+Haz:
+1. Migración 010_margen_vencimiento.sql (repetible) y schema.sql: config_local.margen_vencimiento_min SMALLINT NOT NULL DEFAULT 15 CHECK (margen_vencimiento_min BETWEEN 0 AND 60). Campo editable en Administración > Configuración (servicio, ruta Y plantilla: recordar que un campo que la ruta no envía al servicio no se guarda).
+2. Pedidos web: en crear_pedido_recojo_web usar esta_abierto_ahora(config, ahora) con `ahora` como parámetro. Mensaje distinto si está cerrado por el botón o fuera de horario. Reservas web: NO usar el horario actual, solo el interruptor (reservar de noche para mañana es válido). El staff nunca se bloquea.
+3. Vencimiento: liberar_pendientes_vencidas rechaza una pendiente solo cuando hora + margen_vencimiento_min <= ahora (el motivo sigue siendo "Vencida: nadie la atendió a tiempo"). El staff debe poder confirmar una pendiente cuya hora ya llegó dentro del margen: probarlo.
+4. Orden: las pendientes se listan por creado_en ascendente (quien llegó primero). Todo el SQL en ReservaDAO.
+5. Aviso global: la pizarra muestra "Hay N solicitudes pendientes en otros días" con enlace a la fecha más cercana (consulta nueva en ReservaDAO; el contador entra en la API del día).
+6. Pruebas (rojo primero): pedido web fuera de horario y con el botón cerrado → rechazado; dentro de horario y abierto → aceptado; reserva web con el botón cerrado → rechazada; reserva web para mañana de noche con el local cerrado por hora → aceptada; pendiente con hora hace 5 min y margen 15 → NO se vence; con hora hace 20 min → se vence; confirmar dentro del margen funciona; orden por creado_en; aviso de otros días; el campo del margen se guarda desde Configuración.
+7. Aplicar la 010 en la BD local, correr toda la suite, probar en el navegador y dar el comando para Neon. Actualizar ESTADO_ACTUAL.md, manuales y el conteo de pruebas.
+
+Criterio de terminado: con el local fuera de horario no puedo hacer un pedido en /pedir; una reserva para dentro de 3 minutos sigue visible en el panel y puedo aceptarla; el margen se cambia desde el admin. Prueba y reporta. Presenta el plan antes de programar (máx. 15 líneas).
+```
+
+### Fase 3.14 – Tope de platos por pedido web (rama `fase-3-14`; migración 011)
+```
+Contexto: AGENTS.md sección 8 y FALLOS_VERIFICADOS.md F3. TDD obligatorio.
+
+Objetivo: limitar cuántos platos puede pedir un cliente por la web, igual que las personas por reserva.
+
+Haz:
+1. Migración 011_max_platos_pedido.sql (repetible) y schema.sql: config_local.max_platos_pedido SMALLINT NOT NULL DEFAULT 20 CHECK (max_platos_pedido >= 1). Editable en Configuración (servicio, ruta y plantilla).
+2. En _validar_items (o en crear_pedido_recojo_web) sumar las cantidades de todas las líneas ya combinadas; si superan el tope, rechazar con un mensaje que invite a escribir por WhatsApp (enlace wa.me del local, sin API). El staff (pedido local) no tiene tope.
+3. /pedir muestra el límite y avisa antes de enviar cuando el carrito lo supera (validación en el servidor obligatoria; la del navegador es solo ayuda).
+4. Pruebas: pedido en el tope pasa; un plato sobre el tope falla; el tope cuenta la suma de varios platos; el staff no tiene tope; el campo se guarda desde Configuración.
+
+Criterio de terminado: en /pedir no puedo enviar más platos que el tope y veo cómo pedir más por WhatsApp. Prueba y reporta. Presenta el plan antes de programar.
+```
+
+### Fase 3.15 – Rúbrica: respaldo, cron y monitoreo (rama `fase-3-15`; sin migración)
+```
+Contexto: el logging estructurado ya existe (commit d1ef94b). La rúbrica pide logs estructurados, monitoreo de rendimiento y salud, métricas clave, plan documentado, cron jobs funcionales, backups programados, scripts funcionales y procedimientos documentados.
+
+Haz:
+1. Comando `python manage.py respaldar-bd` (o script en `scripts/`) que ejecute pg_dump contra DATABASE_URL y deje un archivo con fecha; sin secretos en el repo; con prueba del armado del comando sin ejecutar pg_dump.
+2. Programación: documentar y dejar listo UN mecanismo real (Cron Job de Render o GitHub Actions con el secreto DATABASE_URL) que ejecute el respaldo y la limpieza (`limpiar-comprobantes`, `liberar-vencidas`). El equipo lo activa y toma la captura de una ejecución exitosa.
+3. Monitoreo: dejar /api/v1/salud útil (estado de la base y versión) y documentar el monitor externo gratuito sobre ese endpoint y las métricas de Render. Definir las métricas clave del sistema (disponibilidad, tiempo de respuesta, errores 5xx, pedidos y reservas pendientes sin atender).
+4. Documentar en el Manual técnico y en el informe (Anexo A.5 y A.6) SOLO lo que quede funcionando; marcar como plan lo demás.
+
+Criterio de terminado: existe un respaldo generado por el script, el cron configurado se ejecutó al menos una vez y el plan de monitoreo está escrito. Presenta el plan antes de programar.
 ```
 
 ## Fase 4 – Cierre de la entrega (versión recortada del 01/12/2026)

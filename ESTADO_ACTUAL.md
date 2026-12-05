@@ -1,7 +1,7 @@
-# ESTADO ACTUAL – léelo primero (actualizado el 01/12/2026)
+# ESTADO ACTUAL – léelo primero (actualizado el 04/12/2026)
 
 Archivo para el equipo y el agente. Si algo contradice a otro documento del repo, manda este archivo y luego `AGENTS.md`.
-**La entrega del proyecto final es el 02/12/2026.** Hasta entonces manda la sección 2 (prioridades) de este archivo.
+**El plazo de entrega se amplió al domingo 06/12/2026.** Hasta entonces manda la sección 2b (ronda de correcciones críticas); la sección 2 queda como historial.
 
 ## 1. Dónde estamos (verificado contra `git` y el código)
 - **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1, S2, 3.7, 3.8, 3.9, **3.10, 3.11** y la Fase 4 recortada (**169 pruebas en verde**)
@@ -33,6 +33,30 @@ Esos tres puntos quedan documentados como **trabajo futuro** y no se mencionan c
 Regla: **no se empieza una fase sin haber probado e integrado la anterior**. Si el tiempo se acaba, se corta por abajo (3.12, 3.11, 3.10) y se entrega con lo que esté estable en `main`.
 Siempre debe quedar un `main` que funcione: nunca integrar una fase con pruebas en rojo el día de la entrega.
 
+## 2b. Ronda de correcciones críticas y cierre (04/12/2026) – MANDA SOBRE LA SECCIÓN 2
+**El plazo de entrega se amplió hasta el domingo 06/12/2026.** Orden obligatorio: primero errores críticos, luego rúbrica, luego lo opcional. Una fase a la vez, TDD, `main` siempre estable.
+Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sección F). No reabrir el diagnóstico: reproducir con una prueba en rojo y corregir.
+
+| Orden | Fase | Qué | Migración | Estado |
+|---|---|---|---|---|
+| 1 | 3.13 | Pedidos web bloqueados fuera del horario y con el local cerrado; margen de gracia de 15 min (editable) antes de vencer una reserva pendiente; pendientes ordenadas por llegada; aviso de pendientes en otros días | 010 | Pendiente |
+| 2 | 3.14 | Tope total de platos por pedido web (editable); más platos por WhatsApp | 011 | Pendiente |
+| 3 | 3.15 | Rúbrica: respaldo programado (`pg_dump`), cron, monitoreo y plan documentado (el logging estructurado ya existe) | ninguna | Pendiente |
+| 4 | – | Informe, manuales, capturas y anexos (marcadores amarillos del informe) | – | Pendiente |
+| 5 (solo si sobra) | 3.12 | Días de atención en vista semanal (pasa a la migración **012**) | 012 | Pendiente |
+
+**Decisiones del 04/12/2026**
+- **Pedidos web:** se rechazan si NO se cumple `esta_abierto_ahora(config)` (interruptor Y horario `[hora_apertura, hora_cierre)`). Hoy `crear_pedido_recojo_web` solo mira `config["abierto"]`.
+- **Reservas web:** siguen bloqueadas solo por el interruptor. NO se bloquean por la hora actual del día, porque reservar de noche para mañana es válido; la hora reservada ya se valida contra las franjas del horario.
+- **Margen de gracia: 15 min por defecto, editable en Administración > Configuración** (`config_local.margen_vencimiento_min`, rango 0 a 60). Una pendiente vence a `hora + margen`, no a la hora exacta. El staff puede confirmarla dentro de ese margen.
+- La anticipación mínima NO cambia de significado: una franja deja de ser reservable por la web cuando su inicio es anterior a `ahora + anticipacion_min_min`.
+- **Tope total de platos por pedido web** (`config_local.max_platos_pedido`, valor inicial sugerido 20, a confirmar con la dueña). El staff no tiene tope. Mensaje al cliente: para más platos, escribir por WhatsApp (`wa.me`).
+- **Orden y concurrencia:** las pendientes se ordenan por `creado_en` (quien llegó primero). No se agrega un límite global por rango de tiempo ni librerías nuevas; ya existen el tope de reservas web por teléfono en 24 h y el índice único contra reservas duplicadas.
+- **Cuenta de cliente con correo y teléfono: APLAZADA** (después de la entrega). Es demasiado para el domingo y trae responsabilidad sobre datos personales y claves. Si se retoma: verificación por código (OTP) antes que cuentas con clave, passkeys como mejora posterior.
+- **Correos automáticos: sin decidir.** No implementar sin confirmación explícita del equipo. Si se hace: solo si 3.13 a 3.15 están desplegadas, con proveedor por API HTTP (Render gratuito puede bloquear SMTP; verificarlo), envío en segundo plano que nunca bloquee la reserva ni el pedido, y versión mínima (aviso al admin y correo al cliente al aceptar o rechazar, solo si dejó correo).
+
+**Plan por día:** viernes 04/12 = fase 3.13 y despliegue con prueba real de pedido y reserva; sábado 05/12 = 3.14, 3.15, informe y capturas; domingo 06/12 = solo entrega, sin cambios de código.
+
 ## 3. Decisiones ya tomadas
 - Franja de 30 min. Tiempo en mesa: 1 a 3 personas 30 min, 4 a 7 personas 60 min, 8 o más 90 min (editables en Configuración).
 - Anticipación mínima por defecto: 30 min (editable en Configuración).
@@ -52,19 +76,22 @@ Siempre debe quedar un `main` que funcione: nunca integrar una fase con pruebas 
 1. Plan primero, aprobación después (en la entrega, el plan debe ser corto: máximo 15 líneas).
 2. TDD: prueba en rojo (commit `test:`) → código mínimo en verde (`feat:` o `fix:`) → refactor. Mostrar la salida roja y la verde.
 3. Una rama por fase; al terminar con todo en verde, integrar a `main`. Nunca versionar `.venv/`, `.env`, `__pycache__/` ni `.vscode/`.
-4. Cambios de base de datos: scripts repetibles y numerados en `migraciones/` (existen 001 a 006; la 3.7 usa la **007**, la 3.9 la **008**, la 3.10 la **009** y la 3.12 la **010**) y el mismo resultado en `schema.sql`. Aplicar la migración en Neon antes de desplegar.
+4. Cambios de base de datos: scripts repetibles y numerados en `migraciones/` (existen 001 a 006; la 3.7 usa la **007**, la 3.9 la **008**, la 3.10 la **009**, la 3.13 la **010**, la 3.14 la **011** y la 3.12 la **012**) y el mismo resultado en `schema.sql`. Aplicar la migración en Neon antes de desplegar.
 5. Probar en el navegador y reportar. Los documentos de defensa solo afirman lo que el código y `git log` demuestran.
 6. Saltos de línea: el repo muestra cientos de archivos "modificados" por CRLF/LF. Agregar el `.gitattributes` incluido en este paquete y hacer `git add --renormalize .` en un commit aparte (`chore:`) antes de seguir.
 
 ## 5. Pendiente de decidir (equipo / dueña)
 - Confirmar con la dueña si la **carta pública** (`/carta`) debe seguir existiendo: hoy solo se llega por URL directa.
-- Confirmar el vencimiento automático (pendientes vencidas → rechazadas; confirmadas sin "Llegó" → no llegó): puede inflar las estadísticas de "no llegó".
+- Confirmar el vencimiento automático (pendientes vencidas → rechazadas; confirmadas sin "Llegó" → no llegó): puede inflar las estadísticas de "no llegó". Desde el 04/12 las pendientes vencen con 15 min de margen (3.13).
+- Valor inicial de `max_platos_pedido` (sugerido 20) con la dueña.
+- Si el error 500 al hacer pedidos en producción sigue ocurriendo: pedir el traceback de Render y la salida de `python manage.py verificar-bd` contra Neon antes de tocar código.
 - Dominio propio y plan de hosting definitivo (el plan gratuito de Render "duerme": la primera visita puede tardar o dar 503; abrir la página unos minutos antes de la demostración).
 - Qué significa exactamente "no permitir reservar el día anterior" cuando un día está cerrado (Fase 3.12): se asume que **sí** se puede reservar el domingo para el martes si el lunes está cerrado; lo que se bloquea es reservar y pedir PARA el lunes.
 
 ## 6. Fuera de la entrega (trabajo futuro; no implementar ahora)
 - WhatsApp: mensajes automáticos, botón "Avisar por WhatsApp" con textos redactados, API oficial, aceptar/rechazar por WhatsApp, recibir reservas por WhatsApp (antiguas Fases 3.8, 5A y 5C). Costos y límites en `WHATSAPP_COSTOS.md`.
-- Correo automático al cliente con los datos de su pedido o reserva (SMTP) y tabla `notificacion`.
+- Correo automático al cliente con los datos de su pedido o reserva y tabla `notificacion` (sin decidir; ver 2b).
+- Cuenta de cliente con correo y teléfono verificados (aplazada; ver 2b).
 - Impresión automática desde el servidor con agente local (antigua Fase 5B).
 - Verificación del contacto con código por correo (para confirmar que el correo o teléfono es del cliente).
 - Inicio de sesión del staff con huella, rostro o patrón del dispositivo (passkeys / WebAuthn; requiere HTTPS, una tabla nueva y pruebas en dispositivos reales).

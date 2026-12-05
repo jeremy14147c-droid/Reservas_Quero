@@ -156,6 +156,7 @@ quero/
   con motivo "Vencida: nadie la atendió a tiempo"; (b) las `confirmada` cuya ocupación de mesa terminó (hora + `fn_duracion_estadia`) → `no_llego` con motivo
   "Automático: no se registró la llegada". Las `llego` no cambian. Se ejecuta de forma perezosa (al consultar la pizarra, el semáforo público y la API del día)
   y con `python manage.py liberar-vencidas`; no hay hilos ni tareas de fondo. Es idempotente y deja `actualizado_en` y el motivo con ese prefijo.
+- **Margen de vencimiento (04/12/2026):** una `pendiente` se rechaza solo cuando `hora + config_local.margen_vencimiento_min` (15 min por defecto, editable en Configuración) ya pasó; el staff puede confirmarla dentro de ese margen. Las pendientes se listan por `creado_en` (quien llegó primero) y la pizarra avisa si hay pendientes en otros días.
   El cupo ya se libera solo porque `fn_carga_dia` calcula por horario; este paso solo ordena los estados y limpia la pantalla.
 
 ## 8. Reglas de negocio – Pedidos y pagos
@@ -188,6 +189,9 @@ quero/
 - **Imprimir desde cocina:** cada tarjeta de cocina tiene el mismo botón "Imprimir ticket" que la cola de pedidos (misma plantilla de ticket, sección 10). La pantalla de cocina
   tiene además la casilla "Imprimir automáticamente los pedidos nuevos de esta pantalla" (apagada por defecto; imprime cada pedido una sola vez). Solo UN equipo debe tener
   activa la impresión automática (el de cocina o el de caja), para no imprimir duplicados; mostrar esa advertencia junto a la casilla.
+
+- **Pedidos web y horario (04/12/2026):** el pedido web solo se acepta si `esta_abierto_ahora(config, ahora)` (interruptor Y horario). La reserva web se bloquea solo por el interruptor, no por la hora actual del día. El staff nunca se bloquea.
+- **Tope de platos (04/12/2026):** `config_local.max_platos_pedido` (valor inicial 20) limita el total de platos de un pedido web; el staff no tiene tope; el mensaje invita a escribir por WhatsApp (`wa.me`, sin API).
 
 ## 9. Contacto (MVP) y notificaciones (proyecto final)
 > **DECISIÓN 01/12/2026: en la entrega del 02/12/2026 NO se implementa el botón "Avisar por WhatsApp", `servicios/mensajes.py`, correo automático ni la API de WhatsApp** (antigua Fase 3.8 y Fase 5A: ahora "trabajo futuro").
@@ -278,5 +282,11 @@ recepción de reservas por WhatsApp, modo sin conexión, cuentas de cliente y ap
    (Pull Request en GitHub o merge con mensaje claro). Nunca versionar `.venv/`, `.env`, `__pycache__/` ni `.vscode/`.
 9. **Honestidad en los documentos de defensa** (`DEFENSA_RUBRICA.md`, `GUION_EXPOSICION.md`, `GUIA_ENTENDER_EL_PROYECTO.md`): solo se afirma lo que el código y `git log` pueden demostrar.
    Al terminar cada fase, revisa que esos documentos sigan siendo ciertos (conteo de pruebas, carpetas, líneas citadas).
-10. **Migraciones numeradas:** 001 a 006 existen; 007 = comprobante (3.7), 008 = máx. personas (3.9), 009 = sin reserva (3.10), 010 = días cerrados (3.12). Toda migración se aplica también en Neon antes de desplegar.
+10. **Migraciones numeradas:** 001 a 006 existen; 007 = comprobante (3.7), 008 = máx. personas (3.9), 009 = sin reserva (3.10), 010 = margen de vencimiento (3.13), 011 = tope de platos (3.14), 012 = días cerrados (3.12). Toda migración se aplica también en Neon antes de desplegar.
 11. **Saltos de línea:** el repo tiene un `.gitattributes`; no hacer commits que solo cambien CRLF/LF.
+
+## 15. Ronda de cierre (04/12/2026)
+- El plazo de entrega es el domingo 06/12/2026. Orden: fases 3.13, 3.14 y 3.15 de `PROMPTS_POR_FASE.md`; detalle y decisiones en `ESTADO_ACTUAL.md` sección 2b y causas en `FALLOS_VERIFICADOS.md` sección F.
+- Un campo nuevo de Configuración debe viajar completo: plantilla → ruta (`app/admin/routes.py`) → `servicios/configuracion.py` → `ConfigDAO` → migración y `schema.sql`. Un campo omitido en la ruta no se guarda (error ya ocurrido).
+- No implementar sin confirmación del equipo: correos automáticos, cuenta de cliente, WhatsApp, passkeys. Siguen siendo trabajo futuro.
+- Los documentos solo afirman lo que el código y `git log` demuestran; no declarar "verificado en producción" sin una prueba real de pedido y reserva en Render y Neon.
