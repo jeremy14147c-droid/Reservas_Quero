@@ -54,7 +54,7 @@ Quedan como cosméticos/no reproducidos los puntos de las secciones D y E.
 | F3 | No hay límite de platos por pedido | `MAX_CANTIDAD = 99` es por plato; no existe tope total | 3.14: `config_local.max_platos_pedido` |
 | F4 | Muchas reservas casi a la vez | Las web nacen pendientes y no consumen cupo, así que el riesgo es menor; pero `listar_del_dia` ordena por `hora, reserva_id`, no por llegada | 3.13: ordenar pendientes por `creado_en`; botón de envío ya se deshabilita al enviar |
 
-**Estado 04/12/2026:** F1, F2a, F2b y F4 están corregidos en la rama `fase-3-13` (181 pruebas en verde). La migración 010 ya está aplicada en la base local; falta aplicarla en Neon, desplegar y repetir la prueba real de pedido y reserva en Render + Neon. F3 sigue pendiente para la Fase 3.14.
+**Estado 04/12/2026:** F1, F2a, F2b y F4 están corregidos e integrados en `main` (181 pruebas en verde). La migración 010 ya está aplicada en la base local; falta aplicarla en Neon, desplegar y repetir la prueba real de pedido y reserva en Render + Neon. F3 sigue pendiente para la Fase 3.14.
 
 Para confirmar F2a en Neon: `SELECT reserva_id, fecha, hora, estado, motivo FROM reserva WHERE estado='rechazada' AND motivo LIKE 'Vencida%' ORDER BY reserva_id DESC LIMIT 10;`
 Si el punto E ("al aceptar algunas reservas no se ven en el panel") reaparece, primero descartar F2a y F2b.
