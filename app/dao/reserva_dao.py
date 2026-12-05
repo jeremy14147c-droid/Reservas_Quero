@@ -216,7 +216,10 @@ class ReservaDAO:
                 motivo = 'Vencida: nadie la atendió a tiempo',
                 actualizado_en = %s
             WHERE estado = 'pendiente'
-              AND ((fecha + hora) + make_interval(mins => %s)) <= %s
+              -- fecha + hora es TIMESTAMP sin zona: comparar contra la hora
+              -- local de Lima, no contra la zona de la sesión de PostgreSQL.
+              AND ((fecha + hora) + make_interval(mins => %s))
+                  <= (%s AT TIME ZONE 'America/Lima')
             RETURNING reserva_id
             """,
             (ahora, margen_min, ahora)
@@ -232,7 +235,9 @@ class ReservaDAO:
                 motivo = 'Automático: no se registró la llegada',
                 actualizado_en = %s
             WHERE r.estado = 'confirmada'
-              AND ((r.fecha + r.hora) + make_interval(mins => fn_duracion_estadia(r.cantidad_personas))) <= %s
+              -- Misma precaución: comparar con la hora local de Lima.
+              AND ((r.fecha + r.hora) + make_interval(mins => fn_duracion_estadia(r.cantidad_personas)))
+                  <= (%s AT TIME ZONE 'America/Lima')
             RETURNING r.reserva_id
             """,
             (ahora, ahora)
