@@ -3,9 +3,12 @@ Las páginas web (pizarra, seguimiento) consumen estas rutas con fetch cada ~10 
 Toda la lógica vive en app/servicios/.
 """
 from datetime import date, time, datetime
-from flask import Blueprint, request
+import logging
+
+from flask import Blueprint, current_app, jsonify, request
 from app.api.helpers import respuesta_ok, respuesta_error
 from app.auth.decoradores import requiere_rol
+from app.db import consultar_uno
 from app.servicios import carta as servicio_carta
 from app.servicios import reservas as servicio_reservas
 from app.servicios import pedidos as servicio_pedidos
@@ -15,6 +18,7 @@ from app.auth.usuario import obtener_usuario_actual
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
 CODIGO_CUPO = "CUPO_NO_DISPONIBLE"
+logger = logging.getLogger(__name__)
 
 
 def _iso(valor):
@@ -37,8 +41,37 @@ def _serializar_reserva(r):
 
 @api_bp.route("/salud", methods=["GET"])
 def salud():
-    """Endpoint de comprobación de salud del sistema."""
-    return respuesta_ok({"estado": "vivo"})
+    """Estado de la app para un monitor externo: base de datos y versión.
+
+    Responde 503 si PostgreSQL no contesta, para que el monitor lo detecte por
+    el código HTTP además de leer el JSON. No expone datos del local ni secretos.
+    """
+    try:
+        consultar_uno("SELECT 1 AS ok")
+        estado = "vivo"
+        base_datos = "ok"
+        codigo_http = 200
+    except Exception as error:
+        logger.error(
+            "Fallo la comprobación de salud de la base de datos: %s",
+            type(error).__name__,
+        )
+        estado = "degradado"
+        base_datos = "error"
+        codigo_http = 503
+
+    datos = {
+        "estado": estado,
+        "base_datos": base_datos,
+        "version": current_app.config.get("APP_VERSION", "desconocida"),
+    }
+    cuerpo = {"ok": codigo_http == 200, "datos": datos}
+    if codigo_http != 200:
+        cuerpo["error"] = {
+            "codigo": "BASE_DATOS_NO_DISPONIBLE",
+            "mensaje": "La base de datos no responde.",
+        }
+    return jsonify(cuerpo), codigo_http
 
 
 @api_bp.route("/platos/buscar", methods=["GET"])

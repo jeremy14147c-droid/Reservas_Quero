@@ -3,9 +3,19 @@ Comandos disponibles:
   python manage.py init-db
   python manage.py cargar-ejemplo
   python manage.py crear-admin
+  python manage.py liberar-vencidas
+  python manage.py limpiar-comprobantes
+  python manage.py respaldar-bd
+  python manage.py verificar-bd
+  python manage.py cargar-demo
 """
+import glob
 import os
+import shutil
+import subprocess
 import sys
+from pathlib import Path
+
 import click
 from werkzeug.security import generate_password_hash
 from app import create_app
@@ -98,6 +108,73 @@ def limpiar_comprobantes(dias):
     click.secho(f"Limpieza completada: se eliminaron {total} comprobante(s) antiguos (retención: {dias} días).", fg="green")
 
 
+def _encontrar_pg_dump():
+    """Busca pg_dump en PATH, en PG_DUMP o en la instalación típica de Windows."""
+    ruta = os.getenv("PG_DUMP") or shutil.which("pg_dump")
+    if ruta:
+        return ruta
+
+    if os.name == "nt":
+        base = os.getenv("ProgramFiles", r"C:\Program Files")
+        candidatos = sorted(
+            glob.glob(os.path.join(base, "PostgreSQL", "*", "bin", "pg_dump.exe"))
+        )
+        if candidatos:
+            return candidatos[-1]
+    return None
+
+
+@app.cli.command("respaldar-bd")
+@click.option(
+    "--salida",
+    default="respaldos",
+    show_default=True,
+    help="Carpeta donde se guarda el archivo .sql fechado",
+)
+def respaldar_bd(salida):
+    """Genera un respaldo SQL de la base con pg_dump (Fase 3.15).
+
+    No imprime DATABASE_URL para no filtrar la contraseña en la consola ni en
+    los logs de un cron. El archivo queda fuera de Git (carpeta ignorada).
+    """
+    from app.servicios.respaldo import construir_comando_pg_dump, nombre_respaldo
+    from app.utils import ahora_local
+
+    database_url = app.config.get("DATABASE_URL")
+    if not database_url:
+        click.secho("Error: DATABASE_URL no está configurada.", fg="red")
+        sys.exit(1)
+
+    pg_dump = _encontrar_pg_dump()
+    if not pg_dump:
+        click.secho(
+            "Error: no se encontró pg_dump. Instala el cliente de PostgreSQL, "
+            "agrégalo al PATH o define la variable PG_DUMP.",
+            fg="red",
+        )
+        sys.exit(1)
+
+    carpeta = Path(salida)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    destino = carpeta / nombre_respaldo(ahora_local())
+    comando = construir_comando_pg_dump(database_url, str(destino), pg_dump)
+
+    click.echo(f"Generando respaldo en {destino} ...")
+    resultado = subprocess.run(comando, capture_output=True, text=True)
+
+    if resultado.returncode != 0:
+        detalle = (resultado.stderr or "").strip()
+        click.secho(f"Error al ejecutar pg_dump: {detalle}", fg="red")
+        sys.exit(1)
+
+    if not destino.exists() or destino.stat().st_size == 0:
+        click.secho("Error: pg_dump no generó un archivo válido.", fg="red")
+        sys.exit(1)
+
+    tamano_kb = destino.stat().st_size / 1024
+    click.secho(f"Respaldo listo: {destino} ({tamano_kb:.1f} KB)", fg="green")
+
+
 @app.cli.command("verificar-bd")
 def verificar_bd():
     """Comprueba que la base tenga todas las tablas, columnas, vistas y funciones
@@ -185,7 +262,7 @@ def verificar_bd():
     if faltantes:
         click.secho(
             f"\nFaltan {len(faltantes)} objetos. Aplica las migraciones de "
-            f"migraciones/ en orden (001 a 009) sobre esta base.",
+            f"migraciones/ en orden (001 a 011) sobre esta base.",
             fg="red", bold=True,
         )
         sys.exit(1)

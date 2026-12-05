@@ -1,0 +1,59 @@
+name: Respaldo y limpieza de Quero
+
+# Se ejecuta todos los días a las 02:00 de Lima (07:00 UTC) y también a mano
+# desde la pestaña Actions. El equipo debe configurar el secreto DATABASE_URL
+# en Settings > Secrets and variables > Actions.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo-quero
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PRODUCCION: "0"
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar cliente de PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Instalar dependencias de la app
+        run: pip install -r requirements.txt
+
+      - name: Generar respaldo
+        run: python manage.py respaldar-bd --salida respaldos
+
+      - name: Cerrar reservas vencidas
+        run: python manage.py liberar-vencidas
+
+      - name: Limpiar comprobantes antiguos
+        run: python manage.py limpiar-comprobantes --dias 30
+
+      - name: Guardar el respaldo como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-quero-${{ github.run_id }}
+          path: respaldos/*.sql
+          retention-days: 30
+          if-no-files-found: error
