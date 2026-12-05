@@ -79,7 +79,7 @@ Para comprobar que la base de datos, las funciones de ocupación y los endpoints
 ```bash
 .venv\Scripts\python.exe -m pytest -q
 ```
-La suite completa debe quedar en verde (181 pruebas al cierre de la Fase 3.13).
+La suite completa debe quedar en verde (182 pruebas al cierre de la Fase 3.13).
 
 ### Paso 8: Iniciar el servidor web de desarrollo
 ```bash

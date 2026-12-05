@@ -157,6 +157,7 @@ quero/
   "Automático: no se registró la llegada". Las `llego` no cambian. Se ejecuta de forma perezosa (al consultar la pizarra, el semáforo público y la API del día)
   y con `python manage.py liberar-vencidas`; no hay hilos ni tareas de fondo. Es idempotente y deja `actualizado_en` y el motivo con ese prefijo.
 - **Margen de vencimiento (04/12/2026):** una `pendiente` se rechaza solo cuando `hora + config_local.margen_vencimiento_min` (15 min por defecto, editable en Configuración) ya pasó; el staff puede confirmarla dentro de ese margen. Las pendientes se listan por `creado_en` (quien llegó primero) y la pizarra avisa si hay pendientes en otros días.
+  **Zona horaria:** `reserva.fecha + reserva.hora` es un `TIMESTAMP` sin zona. En el SQL del vencimiento se compara explícitamente con `(%s AT TIME ZONE 'America/Lima')`; nunca comparar ese valor directamente contra un `TIMESTAMPTZ`, porque PostgreSQL usaría la zona de la sesión (Neon suele estar en UTC) y adelantaría el vencimiento varias horas.
   El cupo ya se libera solo porque `fn_carga_dia` calcula por horario; este paso solo ordena los estados y limpia la pantalla.
 
 ## 8. Reglas de negocio – Pedidos y pagos
