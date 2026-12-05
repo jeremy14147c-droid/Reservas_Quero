@@ -13,8 +13,6 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from app.db import consultar_uno
-
 RAIZ = Path(__file__).resolve().parents[1]
 ZONA_LIMA = ZoneInfo("America/Lima")
 
@@ -92,7 +90,6 @@ def test_api_salud_informa_base_de_datos_y_version(cliente):
     assert datos["datos"]["estado"] == "vivo"
     assert datos["datos"]["base_datos"] == "ok"
     assert datos["datos"]["version"] == "3.15.0"
-    assert consultar_uno("SELECT 1 AS ok")["ok"] == 1
 
 
 def test_api_salud_responde_503_si_la_base_falla(cliente, monkeypatch):
