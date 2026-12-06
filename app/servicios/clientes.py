@@ -37,10 +37,8 @@ def obtener_o_crear_cliente(nombre, telefono, correo=None, dao=None):
     try:
         return dao.insertar(nombre_limpio, tel, correo_limpio)
     except Exception as e:
+        # pgcode 23505 = violación de unicidad (dos personas asignando el teléfono a la vez)
         if getattr(e, "pgcode", None) == "23505":
-            existente = dao.buscar_por_telefono(tel)
-            if existente:
-                return existente
             raise ValueError("El cliente con ese teléfono ya existe. Intenta nuevamente.")
         raise
 
