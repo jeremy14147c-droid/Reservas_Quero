@@ -88,6 +88,17 @@ max_personas_reserva   INT NOT NULL DEFAULT 15 CHECK (max_personas_reserva >= 1)
   CONSTRAINT ck_config_horario CHECK (hora_cierre > hora_apertura)
 );
 
+-- ---------- Días cerrados (Fase 3.12) ----------
+-- Si no hay fila, el día está abierto según el horario normal.
+-- Cerrar un día NO cancela las reservas existentes: solo bloquea la web y
+-- muestra al staff cuántas reservas quedan afectadas.
+CREATE TABLE dia_cerrado (
+  fecha       DATE PRIMARY KEY,
+  motivo      VARCHAR(100) NULL,
+  creado_por  INT NULL REFERENCES personal(personal_id) ON DELETE SET NULL,
+  creado_en   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- ---------- Cliente ----------
 -- Se identifica por teléfono (9 dígitos, Perú). Se reutiliza si vuelve a pedir/reservar.
 -- Sin cuenta ni contraseña (cliente "invitado"). El teléfono NO se verifica por código:

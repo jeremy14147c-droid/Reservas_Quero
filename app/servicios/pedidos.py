@@ -20,9 +20,11 @@ from app.dao.carta_dao import CartaDAO
 from app.dao.cliente_dao import ClienteDAO
 from app.dao.config_dao import ConfigDAO
 from app.dao.comprobante_dao import ComprobanteDAO
-from app.utils import enlace_whatsapp, normalizar_telefono
+from app.dao.dia_cerrado_dao import DiaCerradoDAO
+from app.utils import ahora_local, enlace_whatsapp, normalizar_telefono
 from app.servicios import clientes as servicio_clientes
 from app.servicios import archivos as servicio_archivos
+from app.servicios import dias_atencion as servicio_dias
 from app.servicios.marca import esta_abierto_ahora
 
 pedido_dao_default = PedidoDAO()
@@ -30,6 +32,7 @@ carta_dao_default = CartaDAO()
 cliente_dao_default = ClienteDAO()
 config_dao_default = ConfigDAO()
 comprobante_dao_default = ComprobanteDAO()
+dia_cerrado_dao_default = DiaCerradoDAO()
 
 logger = logging.getLogger(__name__)
 
@@ -131,14 +134,24 @@ def _validar_items(items, carta_dao=None, max_platos=None, whatsapp_numero=None)
 # ---------------------------------------------------------------- creación
 
 def crear_pedido_recojo_web(datos, dao=None, cliente_dao=None, carta_dao=None,
-                            config_dao=None, ahora=None):
+                            config_dao=None, ahora=None, dia_cerrado_dao=None):
     """Pedido de recojo pedido por la web: nace 'pendiente'.
-    Solo entra si el local está abierto AHORA: interruptor Y horario de atención.
+    Solo entra si el local está abierto AHORA: interruptor Y horario de atención,
+    y si el día de hoy no está cerrado en Administración > Días de atención.
     """
     dao = dao or pedido_dao_default
     cliente_dao = cliente_dao or cliente_dao_default
     carta_dao = carta_dao or carta_dao_default
     config_dao = config_dao or config_dao_default
+    dia_cerrado_dao = dia_cerrado_dao or dia_cerrado_dao_default
+    ahora = ahora or ahora_local()
+
+    # Fase 3.12: un día cerrado bloquea los pedidos web de ese día.
+    if servicio_dias.esta_cerrado(ahora.date(), dao=dia_cerrado_dao):
+        raise ValueError(
+            "Hoy no atendemos. No se pueden hacer pedidos por la web en este día; "
+            "vuelve en nuestro próximo día de atención."
+        )
 
     # El interruptor "Local abierto" de Administración también bloquea la web.
     config = obtener_config(config_dao)

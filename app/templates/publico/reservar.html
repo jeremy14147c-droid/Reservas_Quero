@@ -19,6 +19,13 @@
                     </div>
                 {% endif %}
 
+                {% if dia_cerrado %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-calendar-x me-1"></i> <strong>Ese día el local no atiende (Cerrado).</strong>
+                        Elige otra fecha disponible en el selector.
+                    </div>
+                {% endif %}
+
                 <form method="POST" action="{{ url_for('publico.reservar') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
@@ -54,7 +61,10 @@
                             <select class="form-select" id="fecha" name="fecha" required
                                     onchange="window.location.href='{{ url_for('publico.reservar') }}?fecha=' + encodeURIComponent(this.value);">
                                 {% for f in fechas_permitidas %}
-                                    <option value="{{ f }}" {{ 'selected' if f == fecha_sel else '' }}>{{ f }}</option>
+                                    <option value="{{ f }}" {{ 'selected' if f == fecha_sel else '' }}
+                                            {{ 'disabled' if f in dias_cerrados else '' }}>
+                                        {{ f }}{% if f in dias_cerrados %} — Cerrado{% endif %}
+                                    </option>
                                 {% endfor %}
                             </select>
                             <div class="form-text">Se puede reservar solo en fechas cercanas.</div>
@@ -82,7 +92,12 @@
                             {% set hora_valor = h.hora.strftime('%H:%M') if h.hora.strftime is defined else (h.hora|string)[:5] %}
                             {% set hora_mostrar = h.hora_12h if h.hora_12h is defined else hora_valor %}
                             {% set seleccionada = hora_sel == hora_valor %}
-                            {% if h.pasada %}
+                            {% if dia_cerrado %}
+                                <button type="button" class="btn btn-outline-secondary btn-opcion-hora disabled"
+                                        disabled title="Ese día el local no atiende">
+                                    <i class="bi bi-calendar-x me-1"></i> {{ hora_mostrar }} <small class="text-muted">(Cerrado)</small>
+                                </button>
+                            {% elif h.pasada %}
                                 <button type="button" class="btn btn-outline-secondary btn-opcion-hora disabled"
                                         disabled title="Esta hora ya pasó">
                                     <i class="bi bi-clock-history me-1"></i> {{ hora_mostrar }} <small class="text-muted">(Ya pasó)</small>
@@ -110,7 +125,7 @@
                     <div id="hora-error" class="text-danger small mb-2 d-none">
                         <i class="bi bi-exclamation-circle me-1"></i> Elige una hora disponible para continuar.
                     </div>
-                    {% if total_disponibles.count == 0 %}
+                    {% if total_disponibles.count == 0 and not dia_cerrado %}
                         <div class="alert alert-info py-2 small mb-2">
                             <i class="bi bi-info-circle me-1"></i> Hoy ya no hay horarios disponibles; elige otro día.
                         </div>
@@ -138,7 +153,7 @@
 
                     <div class="d-grid">
                         <button type="submit" class="btn btn-warning btn-lg fw-bold shadow-sm"
-                                {% if config.abierto %}data-requiere-conexion{% else %}disabled aria-disabled="true"{% endif %}>
+                                {% if config.abierto and not dia_cerrado %}data-requiere-conexion{% else %}disabled aria-disabled="true"{% endif %}>
                             <i class="bi bi-send me-1"></i> Enviar solicitud
                         </button>
                     </div>

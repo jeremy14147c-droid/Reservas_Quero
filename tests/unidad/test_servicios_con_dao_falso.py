@@ -82,6 +82,12 @@ class FalsoClienteDAO:
         return self.reservas_web_24h_val
 
 
+class FalsoDiaCerradoDAO:
+    """Implementación en memoria de DiaCerradoDAO: ningún día cerrado."""
+    def esta_cerrado(self, fecha):
+        return False
+
+
 class FalsoConfigDAO:
     """Implementación en memoria de ConfigDAO para pruebas unitarias sin BD."""
     def __init__(self, max_reservas=2):
@@ -152,5 +158,6 @@ def test_tope_reservas_web_por_telefono():
             datos,
             dao=falso_reserva_dao,
             cliente_dao=falso_cliente_dao,
-            config_dao=falso_config_dao
+            config_dao=falso_config_dao,
+            dia_cerrado_dao=FalsoDiaCerradoDAO()
         )

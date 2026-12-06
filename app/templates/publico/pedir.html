@@ -15,7 +15,13 @@
                 </h1>
                 <p class="text-muted small mb-0">Selecciona tus platos favoritos y recógelos listos en el local.</p>
             </div>
-            {% if not config.abierto %}
+            {% if config.cerrado_hoy %}
+                <div class="alert alert-warning py-2 mb-0">
+                    <i class="bi bi-calendar-x me-1"></i> <strong>Hoy no atendemos.</strong>
+                    Es un día cerrado; no se pueden enviar pedidos por la web.
+                    Vuelve en nuestro próximo día de atención.
+                </div>
+            {% elif not config.abierto %}
                 <div class="alert alert-danger py-2 mb-0">
                     <i class="bi bi-shop me-1"></i> <strong>El local está cerrado en este momento.</strong>
                     No se pueden enviar pedidos por la web; vuelve cuando abramos.
@@ -273,7 +279,7 @@
 
             <div class="d-grid mb-3">
                 <button type="submit" class="btn btn-danger btn-lg fw-bold shadow py-3" id="btn-enviar-pedido"
-                        {% if config.abierto_ahora %}data-requiere-conexion{% else %}disabled aria-disabled="true"{% endif %}>
+                        {% if config.abierto_ahora and not config.cerrado_hoy %}data-requiere-conexion{% else %}disabled aria-disabled="true"{% endif %}>
                     <i class="bi bi-send-fill me-2"></i> Confirmar y Enviar Pedido
                 </button>
             </div>
