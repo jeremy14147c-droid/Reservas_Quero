@@ -3,6 +3,8 @@
 Sistema web responsive y PWA para la gestión operativa de **reservas** y **pedidos** del restaurante y gastrobar **Quero** en Lima, Perú.  
 Desarrollado como proyecto universitario (UTP, Curso Integrador) para un cliente real.
 
+**Documentos de cierre:** `INFORME_FINAL.md` (alcance, riesgos y evidencias), `CHECKLIST_ENTREGA.md` (puntos que faltan verificar en producción) y `ESTADO_ACTUAL.md` (estado real por fase).
+
 ---
 
 ## 1. Tecnologías
@@ -105,7 +107,7 @@ psql "$DATABASE_URL" -f migraciones/009_ocupacion_sin_reserva.sql
 psql "$DATABASE_URL" -f migraciones/010_margen_vencimiento.sql
 psql "$DATABASE_URL" -f migraciones/011_max_platos_pedido.sql
 ```
-En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica todas las migraciones pendientes antes de desplegar**; si falta la 008, la web falla al leer `max_personas_reserva`; si falta la 010, falla el margen de vencimiento; y si falta la 011, falla el tope de platos por pedido web.
+En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica todas las migraciones pendientes antes de desplegar**; si falta la 008, la web falla al leer `max_personas_reserva`; si falta la 010, falla el margen de vencimiento; y si falta la 011, falla el tope de platos por pedido web. **Estado 06/12/2026:** las migraciones 010 y 011 ya fueron aplicadas en Neon; falta confirmar el despliegue y ejecutar `manage.py verificar-bd` contra esa base.
 Los scripts son repetibles (`IF NOT EXISTS`), así que no hay problema si se ejecutan dos veces.
 
 Para comprobar que una base (por ejemplo la de Neon) tiene todo lo que el código necesita:

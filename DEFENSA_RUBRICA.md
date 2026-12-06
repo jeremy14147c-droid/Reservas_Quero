@@ -17,7 +17,7 @@
 | Lógica de negocio | Servicios en `app/servicios/` (100% desacoplados de Flask y sin SQL directo) | `app/servicios/*.py` |
 | Capa de acceso a datos (DAO) | Una clase por entidad en `app/dao/` con todo el SQL parametrizado | `app/dao/*.py` |
 | Capa de datos (SQL) | `schema.sql` con 13 tablas, **3 funciones SQL** (cupo, carga, duración) y **2 vistas** | `schema.sql` |
-| Plantillas | 25 archivos HTML con ~3200 líneas (incluye tickets) | `app/templates/` |
+| Plantillas | 27 archivos HTML con ~4551 líneas (incluye tickets) | `app/templates/` |
 | Reglas centralizadas | Validaciones de negocio que rechazan con mensaje claro (nunca error 500) | `app/servicios/` |
 | Operación | Respaldo `pg_dump`, workflow diario con limpieza y `/api/v1/salud` con base y versión | `MANUAL_TECNICO.md`, `.github/workflows/respaldo.yml`, `app/api/routes.py` |
 
@@ -38,8 +38,8 @@ corren en unos 115 segundos."
 
 | Concepto de la rúbrica | Cómo se materializa en el proyecto | Archivo de evidencia |
 |---|---|---|
-| **Modelo (M)** | 10 tablas, 3 funciones SQL (`fn_carga_dia`, `fn_hay_cupo`, `fn_duracion_estadia`) y 2 vistas (`v_pedido_resumen`, `v_cliente_actividad_24h`). La lógica de capacidad vive EN la base, no en el código; la máquina de estados vive en el servicio (`transicion_reserva` / `transicion_pedido`) | `schema.sql`, `app/servicios/` |
-| **Vista (V)** | 25 plantillas Jinja2 con Bootstrap 5 (públicas + staff + tickets de impresión) | `app/templates/` |
+| **Modelo (M)** | 13 tablas, 3 funciones SQL (`fn_carga_dia`, `fn_hay_cupo`, `fn_duracion_estadia`) y 2 vistas (`v_pedido_resumen`, `v_cliente_actividad_24h`). La lógica de capacidad vive EN la base, no en el código; la máquina de estados vive en el servicio (`transicion_reserva` / `transicion_pedido`) | `schema.sql`, `app/servicios/` |
+| **Vista (V)** | 27 plantillas Jinja2 con Bootstrap 5 (públicas + staff + tickets de impresión) | `app/templates/` |
 | **Controlador (C)** | Blueprints por módulo: `publico`, `reservas`, `pedidos`, `carta`, `admin`, `auth`, `api` (delgados, sin SQL) | `app/*/routes.py`, `app/__init__.py` |
 | **DAO / capa de acceso a datos** | Clases DAO en `app/dao/` (`ConfigDAO`, `ClienteDAO`, `PersonalDAO`, `CartaDAO`, `ReservaDAO`, `PedidoDAO`). Consultas SIEMPRE parametrizadas (%s) sobre `app/db.py` — anti SQL-Injection. Cero SQL en rutas ni servicios. | `app/dao/*.py` |
 | **Capa de servicios** | Toda la lógica de negocio; recibe el DAO inyectable por parámetro; las rutas solo llaman a servicios y nunca contienen reglas ni SQL | `app/servicios/*.py` |

@@ -35,7 +35,7 @@ Vista del árbol de carpetas en VS Code (la lateral izquierda). Señalar con el 
 
 ```
 Reservas_Quero/
-├── schema.sql                ← EL MODELO DE DATOS: 10 tablas + 3 funciones SQL + 2 vistas
+├── schema.sql                ← EL MODELO DE DATOS: 13 tablas + 3 funciones SQL + 2 vistas
 ├── app/
 │   ├── __init__.py           ← punto de entrada (app factory)
 │   ├── config.py             ← configuración (clase Config)
@@ -50,12 +50,12 @@ Reservas_Quero/
 ### 🎤 QUÉ DECIR
 > "El proyecto sigue el patrón **MVC**, y en un proyecto web en Python se ve así:
 > los datos y las reglas del negocio son el **Modelo**, y este es doble: el **Modelo de base de
-> datos** (aquí, `schema.sql`: 10 tablas, 3 funciones SQL y 2 vistas) y el **Modelo de negocio en
+> datos** (aquí, `schema.sql`: 13 tablas, 3 funciones SQL y 2 vistas) y el **Modelo de negocio en
 > Python** (la carpeta `servicios`).
 > El **Controlador** son los módulos `routes.py` dentro de cada carpeta: reciben la petición HTTP,
 > llaman al servicio y responden. Cada módulo es un 'blueprint' de Flask, que separa las rutas por
 > zona: lo público, el staff, la API.
-> Y la **Vista** son las 25 plantillas HTML en `templates`, con Jinja2 y Bootstrap.
+> Y la **Vista** son las 27 plantillas HTML en `templates`, con Jinja2 y Bootstrap.
 >
 > ¿Por qué así y no todo pegado? Es la misma idea que en JavaScript: en React separan **estado**
 > (modelo), **componentes** (vista) y **eventos/manejadores** (controlador). Aquí hacemos lo

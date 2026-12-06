@@ -1,10 +1,10 @@
-# ESTADO ACTUAL – léelo primero (actualizado el 05/12/2026)
+# ESTADO ACTUAL – léelo primero (actualizado el 06/12/2026)
 
 Archivo para el equipo y el agente. Si algo contradice a otro documento del repo, manda este archivo y luego `AGENTS.md`.
 **El plazo de entrega se amplió al domingo 06/12/2026.** Hasta entonces manda la sección 2b (ronda de correcciones críticas); la sección 2 queda como historial.
 
 ## 1. Dónde estamos (verificado contra `git` y el código)
-- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1, S2, 3.7, 3.8, 3.9, **3.10, 3.11** y la Fase 4 recortada (**169 pruebas en verde al momento de ese despliegue**). Las Fases 3.13, 3.14 y 3.15 están integradas en `main` con **196 pruebas en verde**; falta aplicar las migraciones 010 y 011 en Neon, desplegarlas, activar el respaldo programado y crear el monitor externo.
+- **Desplegado (Render + Neon) = rama `main`.** Contiene las Fases 0, 1, 1.1, 2, 3, 3.0, 3.1, 3.2, 3.R, 3.3, 3.4, 3.5, 3.6, D, S1, S2, 3.7, 3.8, 3.9, **3.10, 3.11** y la Fase 4 recortada (**169 pruebas en verde al momento de ese despliegue**). Las Fases 3.13, 3.14 y 3.15 están integradas en `main` con **196 pruebas en verde**. Las migraciones 010 y 011 ya fueron aplicadas en Neon el 06/12/2026; falta confirmar el despliegue de `main` en Render, hacer la prueba real de pedido y reserva, activar el respaldo programado y crear el monitor externo.
   más tres commits `apoyo` posteriores (arreglos en `reservar.html`, `pedir.html` y `base_cliente.html`: cambio de fecha por GET, horas sin segundos, `esc()` en el carrito).
 - **Fase 3.7 (pago con comprobante) = INTEGRADA en `main`** (rama `fase-3-7` fusionada). Incluye subida con Pillow, retención, botón único de confirmación, motivo de rechazo OPCIONAL y pruebas de comprobantes.
 - **Fase 3.8 (correcciones verificadas) = INTEGRADA en `main`**: `canal`/`creado_por` se guardan (tope web funciona), bootstrap solo crea cuentas si no hay admin, cookie sin `sesion_version` se rechaza, carrito se limpia al confirmar el servidor, acordeón multi-categoría, offcanvas derecho en escritorio, validación visible, favicon y "Abierto ahora" por horario.
@@ -12,7 +12,7 @@ Archivo para el equipo y el agente. Si algo contradice a otro documento del repo
 - **Fase 3.10 = HECHA en `main`**: contador de gente sin reserva (`ocupacion_sin_reserva`, migración 009), API `/api/v1/sin-reserva/sumar|restar`, panel "Sin reserva ahora" con un solo + y − (un toque cambia 1; mantener presionado acelera) en la pizarra; `fn_carga_dia` suma esa ocupación. **Aplicar la 009 en Neon antes de desplegar.**
 - **Fase 3.11 = HECHA en `main`**: el panel del staff usa la identidad visual del sitio (colores, tipografía y logo), el login lleva directo a la pizarra, el menú ya no muestra la carta pública, el interruptor "Local abierto" bloquea reservas y pedidos web (el staff sí puede operar), y la cola de pedidos permite ver los platos con un toque o pulsación larga, aceptando o rechazando (motivo opcional) desde el mismo detalle. Pruebas nuevas en `tests/test_fase3_11.py`.
 - **Fase 4 recortada = HECHA en lo esencial**: `manifest.webmanifest` + íconos + service worker sin caché, `/staff/imprimir/prueba`, `manage.py cargar-demo`, README real. Suite al cierre de esa fase: **169 pruebas en verde**; tras la 3.13, su corrección de zona horaria, la 3.14 y la 3.15: **196**.
-- **Pendiente antes de la entrega:** aplicar en Neon las migraciones **010** (3.13) y **011** (3.14), desplegar `main`, probar en el navegador el recorrido completo, activar el workflow de respaldo y el monitor externo, actualizar manuales/video y los documentos de defensa (conteo de pruebas y trabajo futuro). La Fase 3.11 está hecha; la 3.15 está integrada (falta activar cron y monitor); la 3.12 queda como opcional.
+- **Pendiente antes de la entrega:** confirmar el despliegue de `main` en Render, probar en el navegador el recorrido completo, activar el workflow de respaldo y el monitor externo, actualizar manuales/video y los documentos de defensa (conteo de pruebas y trabajo futuro). Las migraciones **010** y **011** ya están aplicadas en Neon. La Fase 3.11 está hecha; la 3.15 está integrada (falta activar cron y monitor); la 3.12 queda como opcional.
 - **Fase 4 (instalable, impresión de prueba, demo, README) = HECHA**: existen `manifest.webmanifest`, service worker sin caché, `/staff/imprimir/prueba` y `manage.py cargar-demo`; el README ya no afirma nada que el código no demuestre.
 - Después de cada fase se debe aplicar la migración nueva en **Neon** (la base de producción) antes de desplegar; si no, la página falla en producción aunque las pruebas locales pasen.
 
@@ -39,11 +39,11 @@ Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sec
 
 | Orden | Fase | Qué | Migración | Estado |
 |---|---|---|---|---|
-| 1 | 3.13 | Pedidos web bloqueados fuera del horario y con el local cerrado; margen de gracia de 15 min (editable) antes de vencer una reserva pendiente; pendientes ordenadas por llegada; aviso de pendientes en otros días | 010 | Integrada en `main` (196 pruebas; falta Neon y despliegue) |
-| 2 | 3.14 | Tope total de platos por pedido web (editable); más platos por WhatsApp | 011 | Integrada en `main` (196 pruebas; falta Neon y despliegue) |
+| 1 | 3.13 | Pedidos web bloqueados fuera del horario y con el local cerrado; margen de gracia de 15 min (editable) antes de vencer una reserva pendiente; pendientes ordenadas por llegada; aviso de pendientes en otros días | 010 | Integrada en `main` (196 pruebas; migración aplicada en Neon el 06/12/2026; falta prueba funcional en Render) |
+| 2 | 3.14 | Tope total de platos por pedido web (editable); más platos por WhatsApp | 011 | Integrada en `main` (196 pruebas; migración aplicada en Neon el 06/12/2026; falta prueba funcional en Render) |
 | 3 | 3.15 | Rúbrica: respaldo programado (`pg_dump`), cron, monitoreo y plan documentado (el logging estructurado ya existe) | ninguna | Integrada en `main` (196 pruebas; falta activar cron y monitor) |
-| 4 | – | Informe, manuales, capturas y anexos (marcadores amarillos del informe) | – | Pendiente |
-| 5 (solo si sobra) | 3.12 | Días de atención en vista semanal (pasa a la migración **012**) | 012 | Pendiente |
+| 4 | – | Informe, manuales, capturas y anexos (marcadores amarillos del informe) | – | Informe y checklist creados; faltan capturas, video y prueba real en Render |
+| 5 (solo si sobra) | 3.12 | Días de atención en vista semanal (pasa a la migración **012**) | 012 | Pendiente (opcional; no forma parte de esta entrega) |
 
 **Decisiones del 04/12/2026**
 - **Pedidos web:** se rechazan si NO se cumple `esta_abierto_ahora(config)` (interruptor Y horario `[hora_apertura, hora_cierre)`). Quedó corregido en `crear_pedido_recojo_web` y la página `/pedir` muestra el motivo y deshabilita el botón.
@@ -57,9 +57,9 @@ Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sec
 
 **Plan por día:** viernes 04/12 = fase 3.13 y despliegue con prueba real de pedido y reserva; sábado 05/12 = 3.14 y 3.15 (hechas), informe y capturas; domingo 06/12 = solo entrega, sin cambios de código.
 
-**Estado de la 3.13 (04/12/2026):** integrada en `main`; la migración **010** ya se aplicó en la base local; para producción falta ejecutarla en Neon y desplegar. La verificación visual en navegador y la prueba real en Render + Neon siguen pendientes.
+**Estado de la 3.13 (04/12/2026):** integrada en `main`; la migración **010** se aplicó en la base local y en Neon el 06/12/2026. Falta confirmar el despliegue de Render y hacer la prueba funcional real. La verificación visual en navegador y la prueba real en Render + Neon siguen pendientes.
 
-**Estado de la 3.14 (05/12/2026):** integrada en `main` con **196 pruebas en verde**. La migración **011** se aplicó en la base local; para producción falta ejecutarla en Neon y desplegar. El tope total de platos se aplica solo a pedidos web; el staff no tiene tope.
+**Estado de la 3.14 (05/12/2026):** integrada en `main` con **196 pruebas en verde**. La migración **011** se aplicó en la base local y en Neon el 06/12/2026. Falta confirmar el despliegue de Render y hacer la prueba funcional. El tope total de platos se aplica solo a pedidos web; el staff no tiene tope.
 
 **Estado de la 3.15 (05/12/2026):** integrada en `main` con **196 pruebas en verde**. Incluye `manage.py respaldar-bd`, el workflow `.github/workflows/respaldo.yml` y `/api/v1/salud` con base y versión. Se generó un respaldo real local. Falta que el equipo configure el secreto `DATABASE_URL`, ejecute el workflow una vez, cree el monitor externo y guarde las capturas. Ver `MANUAL_TECNICO.md`.
 
