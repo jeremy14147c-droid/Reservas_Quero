@@ -196,7 +196,6 @@ def reservas_dia():
         "franjas_ocultas": pizarra.get("franjas_ocultas", 0),
         "ver_pasadas": pizarra.get("ver_pasadas", False),
         "sin_reserva_ahora": servicio_sin_reserva.total_actual(),
-        "cerradas": [_serializar_reserva(r) for r in pizarra.get("cerradas", [])],
     })
 
 
