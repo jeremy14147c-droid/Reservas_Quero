@@ -616,25 +616,6 @@ def obtener_pizarra(fecha, ver_pasadas=False, dao=None, config_dao=None, cliente
     tolerancia = timedelta(minutes=config["tolerancia_min"])
 
     reservas_del_dia = dao.listar_del_dia(fecha)
-pendientes = []
-ocupadas = []
-cerradas = []
- for r in reservas_del_dia:
-     if r["estado"] == "pendiente":
-         actividad = servicio_clientes.actividad_24h(r.get("cliente_id") or 0, dao=cliente_dao)
-         r = dict(r)
-         r["actividad_24h"] = bool(
-             actividad and (actividad["pedidos_24h"] + actividad["reservas_24h"]) > 0
-         )
-         pendientes.append(r)
-     elif r["estado"] in ("confirmada", "llego"):
-         r = dict(r)
-         r["atrasada"] = (
-             r["estado"] == "confirmada" and ahora > _fecha_hora(r) + tolerancia
-         )
-         ocupadas.append(r)
-     elif r["estado"] in ("no_llego", "rechazada", "cancelada"):
-         cerradas.append(dict(r))
 
     def _fecha_hora(r):
         fecha_r = r["fecha"]
@@ -705,5 +686,4 @@ cerradas = []
         "pendientes_otros_dias": pendientes_otros_dias(fecha, dao=dao),
         "franjas_ocultas": franjas_ocultas,
         "ver_pasadas": bool(ver_pasadas),
-        "cerradas": cerradas,
     }
