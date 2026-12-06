@@ -235,10 +235,9 @@ class ReservaDAO:
                 motivo = 'Automático: no se registró la llegada',
                 actualizado_en = %s
             WHERE r.estado = 'confirmada'
-              AND (
-                ((r.fecha + r.hora) + make_interval(mins => fn_duracion_estadia(r.cantidad_personas)))
-                AT TIME ZONE 'America/Lima'
-              ) <= %s
+              -- Misma precaución: comparar con la hora local de Lima.
+              AND ((r.fecha + r.hora) + make_interval(mins => fn_duracion_estadia(r.cantidad_personas)))
+                  <= (%s AT TIME ZONE 'America/Lima')
             RETURNING r.reserva_id
             """,
             (ahora, ahora)
