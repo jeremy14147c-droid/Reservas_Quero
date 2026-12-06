@@ -1,9 +1,13 @@
 """Rutas del módulo de administración (exclusivo para rol admin)."""
+from datetime import date
+
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from app.auth.decoradores import requiere_rol
 from app.auth.usuario import obtener_usuario_actual
 from app.servicios import configuracion as servicio_config
+from app.servicios import dias_atencion as servicio_dias
 from app.servicios import personal as servicio_personal
+from app.utils import hoy
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -58,6 +62,49 @@ def config():
 
     config_actual = servicio_config.obtener_config_local()
     return render_template("admin/config.html", config=config_actual)
+
+
+@admin_bp.route("/dias-atencion", methods=["GET", "POST"])
+@requiere_rol("admin")
+def dias_atencion():
+    """Vista semanal para cerrar o reabrir días sin tocar el horario general."""
+    if request.method == "POST":
+        fecha_texto = request.form.get("fecha") or ""
+        semana_texto = request.form.get("semana") or fecha_texto
+        try:
+            fecha = date.fromisoformat(fecha_texto)
+            cerrado = request.form.get("cerrado") == "1"
+            if cerrado:
+                usuario = obtener_usuario_actual()
+                resultado = servicio_dias.cerrar_dia(
+                    fecha,
+                    motivo=request.form.get("motivo"),
+                    personal_id=usuario.id if usuario else None,
+                )
+                afectadas = resultado["reservas_activas"]
+                if afectadas:
+                    flash(
+                        f"Día {fecha.strftime('%d/%m/%Y')} cerrado. Hay {afectadas} "
+                        "reserva(s) activa(s) que NO se cancelan solas; el staff decide.",
+                        "warning",
+                    )
+                else:
+                    flash("Día cerrado correctamente. La web ya no acepta ese día.", "success")
+            else:
+                servicio_dias.abrir_dia(fecha)
+                flash("Día reabierto correctamente. La web vuelve a aceptar reservas.", "success")
+        except ValueError as error:
+            flash(str(error), "danger")
+        return redirect(url_for("admin.dias_atencion", semana=semana_texto))
+
+    semana_texto = request.args.get("semana")
+    try:
+        fecha_referencia = date.fromisoformat(semana_texto) if semana_texto else hoy()
+    except (TypeError, ValueError):
+        fecha_referencia = hoy()
+
+    datos = servicio_dias.obtener_semana(fecha_referencia)
+    return render_template("admin/dias_atencion.html", **datos)
 
 
 @admin_bp.route("/personal")

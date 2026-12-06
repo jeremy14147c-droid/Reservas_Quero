@@ -17,14 +17,17 @@ import psycopg
 from app.dao.reserva_dao import ReservaDAO
 from app.dao.cliente_dao import ClienteDAO
 from app.dao.config_dao import ConfigDAO
+from app.dao.dia_cerrado_dao import DiaCerradoDAO
 from app.utils import normalizar_telefono, generar_codigo_reserva, formato_hora_12h, hoy, ahora_local, ZONA_HORARIA_LIMA
 from app.servicios import clientes as servicio_clientes
+from app.servicios import dias_atencion as servicio_dias
 from app.config import Config
 
 # Instancias por defecto de los DAOs
 reserva_dao_default = ReservaDAO()
 cliente_dao_default = ClienteDAO()
 config_dao_default = ConfigDAO()
+dia_cerrado_dao_default = DiaCerradoDAO()
 
 logger = logging.getLogger(__name__)
 
@@ -216,18 +219,21 @@ def pendientes_otros_dias(fecha, dao=None):
 
 # ---------------------------------------------------------------- semáforo público
 
-def horarios_con_semaforo(fecha, dao=None, config_dao=None, ahora=None):
+def horarios_con_semaforo(fecha, dao=None, config_dao=None, ahora=None,
+                          dia_cerrado_dao=None):
     """Lista de franjas del día con el semáforo del cliente: disponible / pocas / lleno,
-    e indicador de si la franja ya pasó ('pasada').
+    e indicador de si la franja ya pasó ('pasada') o el día está cerrado ('cerrado').
     """
     dao = dao or reserva_dao_default
     config_dao = config_dao or config_dao_default
+    dia_cerrado_dao = dia_cerrado_dao or dia_cerrado_dao_default
     ahora = ahora or ahora_local()
 
     # Vencimiento perezoso
     liberar_reservas_vencidas(ahora=ahora, dao=dao, config_dao=config_dao)
 
     config = obtener_config(config_dao)
+    dia_cerrado = servicio_dias.esta_cerrado(fecha, dao=dia_cerrado_dao)
     anticipacion_min = config.get("anticipacion_min_min", 30)
     franja_min = config.get("franja_min", 30)
 
@@ -259,8 +265,9 @@ def horarios_con_semaforo(fecha, dao=None, config_dao=None, ahora=None):
             "hora": hora_inicio,
             "hora_12h": formato_hora_12h(hora_inicio),
             "semaforo": semaforo,
-            "disponible": (semaforo != "lleno") and not pasada,
+            "disponible": (semaforo != "lleno") and not pasada and not dia_cerrado,
             "pasada": pasada,
+            "cerrado": dia_cerrado,
         })
     return resultado
 
@@ -313,13 +320,15 @@ def _rechazo_por_reserva_duplicada(cliente_id, fecha, hora, dao=None):
         )
 
 
-def crear_reserva_web(datos, ahora=None, dao=None, cliente_dao=None, config_dao=None):
+def crear_reserva_web(datos, ahora=None, dao=None, cliente_dao=None, config_dao=None,
+                      dia_cerrado_dao=None):
     """Crea una reserva pedida por la web: nace 'pendiente' y NO cuenta para la capacidad.
     El cupo es un filtro duro y el tope de reservas por teléfono en 24 h se aplica aquí.
     """
     dao = dao or reserva_dao_default
     cliente_dao = cliente_dao or cliente_dao_default
     config_dao = config_dao or config_dao_default
+    dia_cerrado_dao = dia_cerrado_dao or dia_cerrado_dao_default
     ahora = ahora or ahora_local()
 
     config = obtener_config(config_dao)
@@ -334,6 +343,11 @@ def crear_reserva_web(datos, ahora=None, dao=None, cliente_dao=None, config_dao=
     nombre, telefono, correo, fecha, personas = _datos_comunes_validados(
         datos, config_dao=config_dao, max_personas=config.get("max_personas_reserva", 15)
     )
+    # Fase 3.12: el admin puede cerrar un día completo. La web no reserva ese día.
+    if servicio_dias.esta_cerrado(fecha, dao=dia_cerrado_dao):
+        raise ValueError(
+            "Ese día el local no atiende. Elige otra fecha disponible."
+        )
     hora = validar_hora_en_franjas(fecha, datos.get("hora"), dao=dao, config_dao=config_dao)
 
     anticipacion_min = config.get("anticipacion_min_min", 30)
