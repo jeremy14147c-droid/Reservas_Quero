@@ -9,9 +9,10 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 - [x] Migración 011 (`max_platos_pedido`) aplicada en local.
 - [x] Migración 012 (`dia_cerrado`) aplicada en local.
 - [x] Migraciones 010 y 011 aplicadas en Neon (confirmación del equipo, 06/12/2026).
-- [ ] Migración 012 aplicada en Neon antes de integrar `fase-3-12`.
-- [ ] Despliegue de `main` en Render confirmado con el código de la Fase 3.15.
-- [ ] `python manage.py verificar-bd` ejecutado contra Neon y guardado el resultado.
+- [x] Migración 012 (`dia_cerrado`) aplicada en Neon el 06/12/2026.
+- [x] Rama `fase-3-12` integrada en `main`.
+- [ ] Despliegue de `main` en Render confirmado con el código de la Fase 3.12 (incluye 3.13, 3.14 y 3.15).
+- [x] `python manage.py verificar-bd` ejecutado contra Neon: todos los objetos OK, incluido `dia_cerrado`.
 - [ ] `/api/v1/salud` responde 200 en la URL pública de Render.
 - [ ] `/api/v1/salud` responde 503 cuando la base no está disponible (prueba controlada).
 
@@ -52,7 +53,7 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 
 ## 5. Cierre técnico
 
-- [x] Suite completa en verde en la rama `fase-3-12`: 206 pruebas.
+- [x] Suite completa en verde en `main` tras integrar la fase 3.12: 206 pruebas.
 - [x] Árbol de trabajo limpio antes de la entrega.
 - [x] `main` integrado con las fases 3.13, 3.14 y 3.15.
 - [ ] Confirmar que no se subieron `.env`, `.venv/`, `__pycache__/` ni `respaldos/`.
