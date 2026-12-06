@@ -54,7 +54,7 @@ Quedan como cosméticos/no reproducidos los puntos de las secciones D y E.
 | F3 | No hay límite de platos por pedido | `MAX_CANTIDAD = 99` es por plato; no existe tope total | 3.14: `config_local.max_platos_pedido` |
 | F4 | Muchas reservas casi a la vez | Las web nacen pendientes y no consumen cupo, así que el riesgo es menor; pero `listar_del_dia` ordena por `hora, reserva_id`, no por llegada | 3.13: ordenar pendientes por `creado_en`; botón de envío ya se deshabilita al enviar |
 
-**Estado 06/12/2026:** F1, F2a, F2b, F3 y F4 están corregidos e integrados en `main` (196 pruebas en verde). Las migraciones 010 y 011 ya están aplicadas en la base local y en Neon; falta confirmar el despliegue de Render y repetir la prueba real de pedido y reserva en Render + Neon.
+**Estado 06/12/2026:** F1, F2a, F2b, F3 y F4 están corregidos e integrados en `main` (206 pruebas en verde). Las migraciones 010 y 011 ya están aplicadas en la base local y en Neon; falta confirmar el despliegue de Render y repetir la prueba real de pedido y reserva en Render + Neon.
 
 **Hotfix de F2a (04/12/2026):** la primera versión de la 3.13 comparaba `fecha + hora` (TIMESTAMP sin zona) con `ahora` (TIMESTAMPTZ). PostgreSQL usa la zona de la sesión; en Neon suele ser UTC, por lo que una reserva de las 9:00 pm podía vencer a las 8:30 pm de Lima. Se corrigió con `AT TIME ZONE 'America/Lima'` en pendientes y confirmadas. La prueba `test_vencimiento_respeta_hora_lima_aunque_postgres_use_utc` fija la sesión en UTC y reproduce el caso.
 

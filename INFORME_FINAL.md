@@ -3,7 +3,7 @@
 **Entrega:** 06/12/2026  
 **Rama desplegada:** `main`  
 **Base de datos:** PostgreSQL 16 (Neon en producción, PostgreSQL local para desarrollo)  
-**Estado de las pruebas:** 196 pruebas automatizadas en verde (32 archivos de prueba)
+**Estado de las pruebas:** 206 pruebas automatizadas en verde (33 archivos de prueba)
 
 > Este informe solo afirma lo que el código, los comandos y `git log` permiten demostrar.
 > No se declara “verificado en producción” hasta completar una prueba real de pedido y reserva
@@ -58,6 +58,7 @@ como trabajo futuro y están documentadas en `ESTADO_ACTUAL.md` (sección 6).
 | Cocina con temporizador y botón “Listo” | `/staff/cocina` | Entregado |
 | Carta: crear, editar, disponibilidad y precios | `/staff/carta` | Entregado |
 | Configuración del local | `/admin/config` | Entregado |
+| Días de atención (cerrar/reabrir) | `/admin/dias-atencion` | Implementado en rama `fase-3-12` |
 | Gestión de personal | `/admin/personal` | Entregado |
 | Ticket de prueba | `/staff/imprimir/prueba` | Entregado |
 
@@ -111,11 +112,11 @@ y como separación de responsabilidades.
 
 ## 4. Calidad y pruebas
 
-- **196 pruebas automatizadas** en **32 archivos** de `tests/`.
+- **206 pruebas automatizadas** en **33 archivos** de `tests/`.
 - Pruebas unitarias sin base de datos para reglas puras en `tests/unidad/`.
 - Pruebas de integración contra PostgreSQL para cupos, transiciones, comprobantes, salud y respaldo.
 - Ciclo TDD documentado en `git log`: commits `test:` antes de `feat:` o `fix:`.
-- Suite completa ejecutada en `main`: **196 passed**.
+- Suite completa ejecutada: **206 passed**.
 - Se corrigió una prueba dependiente de la hora (`tests/test_fase3_5.py`) forzando el horario
   local abierto durante sus POST.
 
@@ -149,8 +150,9 @@ Comando de verificación:
 ### 6.1. Migraciones
 
 Las migraciones **010** (`margen_vencimiento_min`) y **011** (`max_platos_pedido`) fueron
-aplicadas en Neon el **06/12/2026**, según confirmación del equipo. La migración **012** no se
-aplicó porque la Fase 3.12 es opcional y no forma parte de esta entrega.
+aplicadas en Neon el **06/12/2026**, según confirmación del equipo. La migración **012**
+(`dia_cerrado`) está aplicada en local y la Fase 3.12 está implementada en la rama
+`fase-3-12`; para integrarla a `main` falta aplicarla en Neon y desplegar.
 
 Para comprobar la base de producción:
 
@@ -191,7 +193,7 @@ $env:DATABASE_URL="postgresql://...cadena-de-neon...?sslmode=require"
 | Impresión solo manual | Depende del equipo y `--kiosk-printing` | Guía en `GUIA_IMPRESION.md` |
 | Sin modo offline | Si cae la red no se opera | Banner y botones deshabilitados |
 | Sin WhatsApp/correo automático | El aviso es manual | Enlaces `wa.me`, `tel:` y `mailto:` |
-| Fase 3.12 (días cerrados) no implementada | No se pueden cerrar días desde la app | Se usa el interruptor “Local abierto”; queda como trabajo futuro |
+| Fase 3.12 (días cerrados) en rama, no en `main` | No se pueden cerrar días desde la app desplegada | Implementada y probada en `fase-3-12`; falta aplicar la migración 012 en Neon e integrar |
 | Migración 010/011 aplicada sin verificación funcional en Render | Podría fallar si el despliegue no tomó el código | Ejecutar `verificar-bd` y probar los flujos en producción |
 
 ---
@@ -199,7 +201,7 @@ $env:DATABASE_URL="postgresql://...cadena-de-neon...?sslmode=require"
 ## 8. Evidencias para la entrega
 
 - `git log --oneline`: ramas por fase, commits `test:`, `feat:`, `fix:`, `docs:` y merges.
-- `pytest -q`: 196 pruebas en verde.
+- `pytest -q`: 206 pruebas en verde.
 - `respaldos/quero_20261205_123529.sql`: respaldo local real.
 - `MANUAL_TECNICO.md`: restauración, workflow, salud y monitoreo.
 - `GUIA_IMPRESION.md`: configuración de la tiquetera.

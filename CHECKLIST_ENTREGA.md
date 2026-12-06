@@ -7,7 +7,9 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 
 - [x] Migración 010 (`margen_vencimiento_min`) aplicada en local.
 - [x] Migración 011 (`max_platos_pedido`) aplicada en local.
+- [x] Migración 012 (`dia_cerrado`) aplicada en local.
 - [x] Migraciones 010 y 011 aplicadas en Neon (confirmación del equipo, 06/12/2026).
+- [ ] Migración 012 aplicada en Neon antes de integrar `fase-3-12`.
 - [ ] Despliegue de `main` en Render confirmado con el código de la Fase 3.15.
 - [ ] `python manage.py verificar-bd` ejecutado contra Neon y guardado el resultado.
 - [ ] `/api/v1/salud` responde 200 en la URL pública de Render.
@@ -50,7 +52,7 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 
 ## 5. Cierre técnico
 
-- [x] Suite completa en verde: 196 pruebas.
+- [x] Suite completa en verde en la rama `fase-3-12`: 206 pruebas.
 - [x] Árbol de trabajo limpio antes de la entrega.
 - [x] `main` integrado con las fases 3.13, 3.14 y 3.15.
 - [ ] Confirmar que no se subieron `.env`, `.venv/`, `__pycache__/` ni `respaldos/`.
@@ -63,5 +65,4 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 - Impresión automática desde el servidor.
 - Cuentas de cliente con correo/teléfono.
 - Lista de espera walk-in por QR.
-- Fase 3.12: días cerrados desde Administración.
 - Modo offline.
