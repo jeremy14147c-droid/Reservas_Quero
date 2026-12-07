@@ -194,8 +194,10 @@ def test_reserva_web_rechaza_dia_cerrado(app, limpiar_f312):
             )
 
 
-def test_reserva_web_permite_solo_el_dia_abierto(app, limpiar_f312):
-    """Si mañana está cerrado y pasado abierto, solo pasado se reserva."""
+
+def test_reserva_web_permite_el_siguiente_dia_abierto(app, limpiar_f312):
+    """Si mañana está cerrado, hoy sí se puede reservar para pasado mañana (abierto)."""
+
     from app.servicios import reservas as servicio_reservas
 
     lunes = _fecha_futura(1)

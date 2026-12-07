@@ -45,8 +45,8 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 - [x] `INFORME_FINAL.md` creado.
 - [x] `MANUAL_TECNICO.md` con respaldo, restauración, salud y monitoreo.
 - [x] `README.md` con instalación, migraciones, pruebas y comandos.
-- [x] `DEFENSA_RUBRICA.md` actualizado a 13 tablas, 27 plantillas y 196 pruebas.
-- [x] `GUION_EXPOSICION.md` actualizado a 13 tablas y 27 plantillas.
+- [x] `DEFENSA_RUBRICA.md` actualizado a 14 tablas, 28 plantillas y 206 pruebas.
+- [x] `GUION_EXPOSICION.md` actualizado a 14 tablas y 28 plantillas.
 - [x] `ESTADO_ACTUAL.md` actualizado con las migraciones aplicadas en Neon.
 - [x] `FALLOS_VERIFICADOS.md` actualizado al 06/12/2026.
 - [ ] Manual de usuario final revisado y exportado a PDF/Word si corresponde.
@@ -58,7 +58,7 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 - [x] Suite completa en verde en `main` tras integrar la fase 3.12: 206 pruebas.
 - [x] Árbol de trabajo limpio antes de la entrega.
 - [x] `main` integrado con las fases 3.13, 3.14 y 3.15.
-- [ ] Confirmar que no se subieron `.env`, `.venv/`, `__pycache__/` ni `respaldos/`.
+- [x] Confirmar que no se subieron `.env`, `.venv/`, `__pycache__/` ni `respaldos/`.
 - [ ] Revisar que `origin/main` sea el commit que Render está desplegando.
 
 ## 6. Trabajo futuro (no forma parte de esta entrega)
