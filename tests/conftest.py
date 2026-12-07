@@ -1,9 +1,11 @@
 """Configuración común para las pruebas con pytest."""
+from datetime import timedelta
 import pytest
 from werkzeug.security import generate_password_hash
 from app import create_app
 from app.config import Config
-from app.db import ejecutar
+from app.db import consultar_todos, consultar_uno, ejecutar
+from app.utils import hoy
 
 
 class TestConfig(Config):
@@ -49,3 +51,48 @@ def usuario_prueba(app):
     with app.app_context():
         ejecutar("DELETE FROM personal WHERE correo IN ('admin_test@quero.pe', 'empleado_test@quero.pe')")
         ejecutar("DELETE FROM intento_login WHERE correo_lower IN ('admin_test@quero.pe', 'empleado_test@quero.pe')")
+
+
+@pytest.fixture(autouse=True)
+def abrir_dias_base(request):
+    """Base de pruebas: abre un rango de fechas durante las pruebas de integración
+    para que los tests de otros flujos (reservas, pedidos, cupos) no fallen por
+    la regla de días cerrados por defecto. Las pruebas de días cerrados los cierran
+    explícitamente. Al terminar elimina solo las filas marcadas con '__prueba__'.
+    """
+    if not any(f in request.fixturenames for f in ("app", "cliente", "usuario_prueba")):
+        yield
+        return
+
+    app_inst = request.getfixturevalue("app")
+    insertados = []
+    with app_inst.app_context():
+        existe = consultar_uno("SELECT to_regclass('public.dia_abierto') AS tabla")
+        if existe and existe["tabla"]:
+            desde = hoy() - timedelta(days=2)
+            hasta = hoy() + timedelta(days=20)
+            existentes = {
+                fila["fecha"]
+                for fila in consultar_todos(
+                    "SELECT fecha FROM dia_abierto WHERE fecha BETWEEN %s AND %s",
+                    (desde, hasta),
+                )
+            }
+            total_dias = (hasta - desde).days + 1
+            for indice in range(total_dias):
+                fecha_actual = desde + timedelta(days=indice)
+                if fecha_actual not in existentes:
+                    ejecutar(
+                        "INSERT INTO dia_abierto (fecha, motivo) VALUES (%s, %s) ON CONFLICT (fecha) DO NOTHING",
+                        (fecha_actual, "__prueba__"),
+                    )
+                    insertados.append(fecha_actual)
+
+    yield
+
+    if insertados:
+        with app_inst.app_context():
+            ejecutar(
+                "DELETE FROM dia_abierto WHERE fecha = ANY(%s) AND motivo = %s",
+                (insertados, "__prueba__"),
+            )

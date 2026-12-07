@@ -185,7 +185,7 @@ def verificar_bd():
     tablas = [
         "categoria", "plato", "cliente", "personal", "reserva", "pedido",
         "detalle_pedido", "pago", "comprobante_pago", "ocupacion_sin_reserva",
-        "intento_login", "dia_cerrado",
+        "intento_login", "dia_abierto",
     ]
     columnas = [
         ("config_local", "max_personas_reserva"),
@@ -262,7 +262,7 @@ def verificar_bd():
     if faltantes:
         click.secho(
             f"\nFaltan {len(faltantes)} objetos. Aplica las migraciones de "
-            f"migraciones/ en orden (001 a 012) sobre esta base.",
+            f"migraciones/ en orden (001 a 013) sobre esta base.",
             fg="red", bold=True,
         )
         sys.exit(1)

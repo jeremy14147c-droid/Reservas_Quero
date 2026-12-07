@@ -67,20 +67,38 @@ def config():
 @admin_bp.route("/dias-atencion", methods=["GET", "POST"])
 @requiere_rol("admin")
 def dias_atencion():
-    """Vista semanal para cerrar o reabrir días sin tocar el horario general."""
+    """Vista semanal para abrir o cerrar días sin tocar el horario general.
+
+    Por defecto todos los días están cerrados: la administradora abre con el
+    interruptor los días en que el local atenderá.
+    """
     if request.method == "POST":
         fecha_texto = request.form.get("fecha") or ""
         semana_texto = request.form.get("semana") or fecha_texto
         try:
             fecha = date.fromisoformat(fecha_texto)
-            cerrado = request.form.get("cerrado") == "1"
-            if cerrado:
-                usuario = obtener_usuario_actual()
-                resultado = servicio_dias.cerrar_dia(
+            abierto = request.form.get("abierto") == "1"
+            usuario = obtener_usuario_actual()
+            if abierto:
+                resultado = servicio_dias.abrir_dia(
                     fecha,
                     motivo=request.form.get("motivo"),
                     personal_id=usuario.id if usuario else None,
                 )
+                afectadas = resultado["reservas_activas"]
+                if afectadas:
+                    flash(
+                        f"Día {fecha.strftime('%d/%m/%Y')} abierto. Ya tiene {afectadas} "
+                        "reserva(s) activa(s). La web acepta reservas para ese día.",
+                        "success",
+                    )
+                else:
+                    flash(
+                        "Día abierto correctamente. La web ya acepta reservas para ese día.",
+                        "success",
+                    )
+            else:
+                resultado = servicio_dias.cerrar_dia(fecha)
                 afectadas = resultado["reservas_activas"]
                 if afectadas:
                     flash(
@@ -90,9 +108,6 @@ def dias_atencion():
                     )
                 else:
                     flash("Día cerrado correctamente. La web ya no acepta ese día.", "success")
-            else:
-                servicio_dias.abrir_dia(fecha)
-                flash("Día reabierto correctamente. La web vuelve a aceptar reservas.", "success")
         except ValueError as error:
             flash(str(error), "danger")
         return redirect(url_for("admin.dias_atencion", semana=semana_texto))

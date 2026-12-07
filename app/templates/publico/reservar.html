@@ -62,8 +62,8 @@
                                     onchange="window.location.href='{{ url_for('publico.reservar') }}?fecha=' + encodeURIComponent(this.value);">
                                 {% for f in fechas_permitidas %}
                                     <option value="{{ f }}" {{ 'selected' if f == fecha_sel else '' }}
-                                            {{ 'disabled' if f in dias_cerrados else '' }}>
-                                        {{ f }}{% if f in dias_cerrados %} — Cerrado{% endif %}
+                                            {{ 'disabled' if f not in dias_abiertos else '' }}>
+                                        {{ f }}{% if f not in dias_abiertos %} — Cerrado{% endif %}
                                     </option>
                                 {% endfor %}
                             </select>

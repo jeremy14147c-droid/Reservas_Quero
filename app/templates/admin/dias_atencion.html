@@ -7,9 +7,10 @@
     <div class="col-12 col-lg-10">
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
             <div>
-                <h2 class="fw-bold mb-0"><i class="bi bi-calendar-x text-danger me-2"></i>Días de atención</h2>
+                <h2 class="fw-bold mb-0"><i class="bi bi-calendar-check text-success me-2"></i>Días de atención</h2>
                 <p class="text-muted small mb-0">
-                    Cierra un día completo sin cambiar el horario general. La web no aceptará reservas ni pedidos ese día.
+                    Por defecto todos los días están cerrados. Abre con el interruptor los días en que el local atenderá.
+                    La web solo acepta reservas y pedidos en días abiertos.
                 </p>
             </div>
             <a href="{{ url_for('admin.config') }}" class="btn btn-outline-secondary btn-sm">
@@ -53,7 +54,7 @@
                         </thead>
                         <tbody>
                             {% for dia in dias %}
-                            <tr class="{{ 'table-warning' if dia.cerrado else '' }}">
+                            <tr class="{{ 'table-success' if dia.abierto else '' }}">
                                 <td>
                                     <div class="fw-semibold">{{ dia.nombre }}</div>
                                     <div class="text-muted small">{{ dia.fecha.strftime('%d/%m/%Y') }}</div>
@@ -65,14 +66,14 @@
                                         <input type="hidden" name="semana" value="{{ semana_inicio.isoformat() }}">
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
-                                                   id="cerrado-{{ loop.index }}" name="cerrado" value="1"
-                                                   {{ 'checked' if dia.cerrado else '' }}
+                                                   id="abierto-{{ loop.index }}" name="abierto" value="1"
+                                                   {{ 'checked' if dia.abierto else '' }}
                                                    onchange="this.form.submit()">
-                                            <label class="form-check-label small" for="cerrado-{{ loop.index }}">
-                                                {{ 'Cerrado' if dia.cerrado else 'Abierto' }}
+                                            <label class="form-check-label small" for="abierto-{{ loop.index }}">
+                                                {{ 'Abierto' if dia.abierto else 'Cerrado' }}
                                             </label>
                                         </div>
-                                        <input type="hidden" name="cerrado" value="0">
+                                        <input type="hidden" name="abierto" value="0">
                                     </form>
                                 </td>
                                 <td>
@@ -80,23 +81,25 @@
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="fecha" value="{{ dia.fecha.isoformat() }}">
                                         <input type="hidden" name="semana" value="{{ semana_inicio.isoformat() }}">
-                                        <input type="hidden" name="cerrado" value="{{ '1' if dia.cerrado else '0' }}">
+                                        <input type="hidden" name="abierto" value="{{ '1' if dia.abierto else '0' }}">
                                         <input type="text" class="form-control form-control-sm" name="motivo"
                                                maxlength="100" value="{{ dia.motivo or '' }}"
-                                               placeholder="Ej. feriado, mantenimiento">
-                                        <button type="submit" class="btn btn-outline-secondary btn-sm" title="Guardar motivo">
+                                               placeholder="{{ 'Ej. atención especial' if dia.abierto else 'Abre el día para agregar motivo' }}"
+                                               {{ 'disabled' if not dia.abierto else '' }}>
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                                title="Guardar motivo" {{ 'disabled' if not dia.abierto else '' }}>
                                             <i class="bi bi-check2"></i>
                                         </button>
                                     </form>
                                 </td>
                                 <td>
-                                    {% if dia.cerrado and dia.reservas_activas %}
+                                    {% if not dia.abierto and dia.reservas_activas %}
                                         <span class="badge bg-danger">
                                             {{ dia.reservas_activas }} reserva(s) activa(s)
                                         </span>
                                         <div class="small text-muted mt-1">No se cancelan solas.</div>
-                                    {% elif dia.cerrado %}
-                                        <span class="badge bg-success">Sin reservas activas</span>
+                                    {% elif not dia.abierto %}
+                                        <span class="badge bg-secondary">Cerrado sin reservas</span>
                                     {% else %}
                                         <span class="text-muted small">—</span>
                                     {% endif %}
@@ -116,19 +119,21 @@
                     Resumen de {{ resumen_mes.etiqueta }}
                 </h5>
                 <p class="mb-2">
-                    Días cerrados este mes: <strong>{{ resumen_mes.total }}</strong>
+                    Días abiertos este mes: <strong>{{ resumen_mes.total }}</strong>
                 </p>
                 {% if resumen_mes.dias %}
                     <div class="d-flex flex-wrap gap-2">
                         {% for fila in resumen_mes.dias %}
-                            <span class="badge bg-warning text-dark">
+                            <span class="badge bg-success">
                                 {{ fila.fecha.strftime('%d/%m') }}
                                 {% if fila.motivo %}· {{ fila.motivo }}{% endif %}
                             </span>
                         {% endfor %}
                     </div>
                 {% else %}
-                    <p class="text-muted small mb-0">Todos los días de este mes están abiertos según el horario normal.</p>
+                    <p class="text-muted small mb-0">
+                        Todavía no hay días abiertos este mes. Activa el interruptor de los días que atenderás.
+                    </p>
                 {% endif %}
             </div>
         </div>

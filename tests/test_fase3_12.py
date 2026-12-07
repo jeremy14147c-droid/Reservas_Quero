@@ -195,10 +195,10 @@ def test_reserva_web_rechaza_dia_cerrado(app, limpiar_f312):
 
 
 def test_reserva_web_permite_solo_el_dia_abierto(app, limpiar_f312):
-    """Si el lunes está cerrado y el martes abierto, solo el martes se reserva."""
+    """Si mañana está cerrado y pasado abierto, solo pasado se reserva."""
     from app.servicios import reservas as servicio_reservas
 
-    lunes = _fecha_futura(2)
+    lunes = _fecha_futura(1)
     martes = lunes + timedelta(days=1)
     with app.app_context():
         ejecutar("DELETE FROM dia_abierto WHERE fecha IN (%s, %s)", (lunes, martes))
@@ -217,7 +217,7 @@ def test_cerrar_y_volver_a_abrir_dia_permite_reservar(app, limpiar_f312):
     from app.servicios import dias_atencion as servicio_dias
     from app.servicios import reservas as servicio_reservas
 
-    fecha = _fecha_futura(3)
+    fecha = _fecha_futura(2)
     with app.app_context():
         ejecutar("DELETE FROM dia_abierto WHERE fecha = %s", (fecha,))
         hora = _elegir_hora_con_cupo(fecha)

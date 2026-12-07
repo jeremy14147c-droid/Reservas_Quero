@@ -58,14 +58,15 @@ def reservar():
         fechas_permitidas.append(fecha_iter.isoformat())
         fecha_iter += timedelta(days=1)
 
-    # Fase 3.12: días que la administradora cerró desde el panel.
-    dias_cerrados = servicio_dias.mapa_cerrados(fecha_default, fecha_max)
+    # Fase 3.12: por defecto todos los días están cerrados. Solo se puede
+    # reservar en los días que la administradora abrió explícitamente.
+    dias_abiertos = servicio_dias.mapa_abiertos(fecha_default, fecha_max)
 
     # Fecha seleccionada (por defecto, hoy). Si es inválida se revierte a hoy.
     fecha_sel = request.values.get("fecha", fecha_default.isoformat())
     if fecha_sel not in fechas_permitidas:
         fecha_sel = fecha_default.isoformat()
-    dia_cerrado = fecha_sel in dias_cerrados
+    dia_cerrado = fecha_sel not in dias_abiertos
 
     # Franjas con semáforo (disponible / pocas / lleno). NUNCA números de capacidad.
     horarios = servicio_reservas.horarios_con_semaforo(fecha_sel)
@@ -96,7 +97,7 @@ def reservar():
     return render_template(
         "publico/reservar.html", config=config, horarios=horarios,
         fecha_sel=fecha_sel, fechas_permitidas=fechas_permitidas,
-        dias_cerrados=dias_cerrados, dia_cerrado=dia_cerrado,
+        dias_abiertos=dias_abiertos, dia_cerrado=dia_cerrado,
         aforo=config_local["aforo_personas"],
         max_personas=config_local.get("max_personas_reserva", 15),
     )
@@ -123,8 +124,9 @@ def pedir():
     # Fase 3.13: la web de pedidos se bloquea por el interruptor O por el horario.
     config_local = servicio_configuracion.obtener_config_local()
     config["abierto_ahora"] = esta_abierto_ahora(config_local)
-    # Fase 3.12: si hoy es un día cerrado, no se aceptan pedidos web.
-    config["cerrado_hoy"] = servicio_dias.esta_cerrado(hoy())
+    # Fase 3.12: por defecto hoy está cerrado. Solo se aceptan pedidos web
+    # si la administradora abrió explícitamente el día de hoy.
+    config["cerrado_hoy"] = not servicio_dias.esta_abierto(hoy())
     # Fase 3.14: tope total de platos por pedido web (el staff no tiene tope).
     config["max_platos_pedido"] = (config_local or {}).get("max_platos_pedido", 20)
     carta_datos = servicio_carta.obtener_carta_publica()
