@@ -182,10 +182,10 @@ def test_reserva_web_rechaza_dia_cerrado(app, limpiar_f312):
 
 
 def test_reserva_web_permite_el_siguiente_dia_abierto(app, limpiar_f312):
-    """Si el lunes está cerrado, el domingo sí puede reservar para el martes."""
+    """Si mañana está cerrado, hoy sí se puede reservar para pasado mañana (abierto)."""
     from app.servicios import reservas as servicio_reservas
 
-    lunes = _fecha_futura(2)
+    lunes = _fecha_futura(1)
     martes = lunes + timedelta(days=1)
     with app.app_context():
         hora = _elegir_hora_con_cupo(martes)
@@ -203,7 +203,7 @@ def test_reabrir_dia_vuelve_a_permitir_reservas(app, limpiar_f312):
     from app.servicios import dias_atencion as servicio_dias
     from app.servicios import reservas as servicio_reservas
 
-    fecha = _fecha_futura(3)
+    fecha = _fecha_futura(2)
     with app.app_context():
         hora = _elegir_hora_con_cupo(fecha)
         servicio_dias.cerrar_dia(fecha, motivo="Prueba")

@@ -204,7 +204,7 @@ Select-String -Path app\servicios\*.py -Pattern "SELECT |INSERT |UPDATE |DELETE 
    ```powershell
    .venv\Scripts\python.exe -X utf8 -m pytest -q
    ```
-   (resultado en vivo: **110 passed in ~30s**)
+   (resultado en vivo: **206 passed**)
 2. Con el resultado en pantalla, mostrar `tests/unidad/test_horas_pasadas_unitarias.py` (pruebas unitarias sin BD) y luego `tests/test_fase3_2.py`, **función `test_fn_duracion_estadia_por_tamano`**
    (señalar la línea del `esperado = {1: 30, 3: 30, ...}`)
 

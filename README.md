@@ -84,7 +84,7 @@ Para comprobar que la base de datos, las funciones de ocupación y los endpoints
 ```bash
 .venv\Scripts\python.exe -m pytest -q
 ```
-La suite completa debe quedar en verde (196 pruebas al cierre de la Fase 3.15).
+La suite completa debe quedar en verde (206 pruebas al cierre de la Fase 3.12).
 
 ### Paso 8: Iniciar el servidor web de desarrollo
 ```bash
@@ -111,7 +111,7 @@ psql "$DATABASE_URL" -f migraciones/010_margen_vencimiento.sql
 psql "$DATABASE_URL" -f migraciones/011_max_platos_pedido.sql
 psql "$DATABASE_URL" -f migraciones/012_dias_cerrados.sql
 ```
-En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica todas las migraciones pendientes antes de desplegar**; si falta la 008, la web falla al leer `max_personas_reserva`; si falta la 010, falla el margen de vencimiento; si falta la 011, falla el tope de platos por pedido web; y si falta la 012, falla la pantalla de días de atención y las consultas públicas de días cerrados. **Estado 06/12/2026:** las migraciones 010, 011 y 012 ya fueron aplicadas en Neon; la Fase 3.12 está integrada en `main` y falta desplegarla y verificarla en Render.
+En Neon: abre **SQL Editor**, pega el contenido de cada archivo y ejecútalo. **Aplica todas las migraciones pendientes antes de desplegar**; si falta la 008, la web falla al leer `max_personas_reserva`; si falta la 010, falla el margen de vencimiento; si falta la 011, falla el tope de platos por pedido web; y si falta la 012, falla la pantalla de días de atención y las consultas públicas de días cerrados. **Estado 06/12/2026:** las migraciones 010, 011 y 012 ya fueron aplicadas en Neon y la Fase 3.12 está desplegada en Render (`/admin/dias-atencion` responde 302 al login); falta la prueba funcional en producción.
 Los scripts son repetibles (`IF NOT EXISTS`), así que no hay problema si se ejecutan dos veces.
 
 Para comprobar que una base (por ejemplo la de Neon) tiene todo lo que el código necesita:

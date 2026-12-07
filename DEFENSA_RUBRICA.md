@@ -240,7 +240,7 @@ Estructura de exposición (8 min si te dejan, 5 min con cronólogo estricto):
   (usando la tabla de mapeo del Criterio 1).
 - Si preguntan por "clases": devuelve a las 2 clases REALES que existen (`Config`, `CupoNoDisponible`)
   y al decorador de roles. Eso demuestra conocer Python, no recitar UML.
-- Termina SIEMPRE con: *"el sistema está en producción local con datos reales del cliente y 110
+- Termina SIEMPRE con: *"el sistema está en producción local con datos reales del cliente y 206
   pruebas en verde"* — es la oración que resume Criterio 4 y 5 a la vez.
 
 ### Preguntas trampa ya previstas (estudia estas cinco)

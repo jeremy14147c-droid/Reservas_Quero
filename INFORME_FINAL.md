@@ -151,7 +151,7 @@ Comando de verificación:
 
 Las migraciones **010** (`margen_vencimiento_min`), **011** (`max_platos_pedido`) y
 **012** (`dia_cerrado`) fueron aplicadas en Neon el **06/12/2026**, según confirmación
-del equipo. La Fase 3.12 ya está integrada en `main`; falta desplegar y verificar en Render.
+del equipo. La Fase 3.12 está integrada en `main` y desplegada en Render (`/admin/dias-atencion` responde 302 al login); falta la prueba funcional real en producción.
 
 Para comprobar la base de producción:
 
