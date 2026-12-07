@@ -192,8 +192,8 @@ $env:DATABASE_URL="postgresql://...cadena-de-neon...?sslmode=require"
 | Impresión solo manual | Depende del equipo y `--kiosk-printing` | Guía en `GUIA_IMPRESION.md` |
 | Sin modo offline | Si cae la red no se opera | Banner y botones deshabilitados |
 | Sin WhatsApp/correo automático | El aviso es manual | Enlaces `wa.me`, `tel:` y `mailto:` |
-| Fase 3.12 recién integrada | Falta verla funcionando en producción | Migración 012 aplicada en Neon; falta desplegar y probar el cierre de un día en Render |
-| Migración 010/011 aplicada sin verificación funcional en Render | Podría fallar si el despliegue no tomó el código | Ejecutar `verificar-bd` y probar los flujos en producción |
+| Fase 3.12 desplegada, sin prueba funcional de cierre de día | No se ha comprobado el flujo completo con una cuenta admin en Render | Ruta `/admin/dias-atencion` ya responde; falta cerrar y reabrir un día de prueba |
+| Migraciones y despliegue verificados, pero sin pedido/reserva real en producción | No se puede afirmar “verificado en producción” | Hacer un pedido y una reserva reales y guardar evidencia |
 
 ---
 
@@ -201,6 +201,8 @@ $env:DATABASE_URL="postgresql://...cadena-de-neon...?sslmode=require"
 
 - `git log --oneline`: ramas por fase, commits `test:`, `feat:`, `fix:`, `docs:` y merges.
 - `pytest -q`: 206 pruebas en verde.
+- `https://reservas-quero-uejl.onrender.com/api/v1/salud`: HTTP 200 con `base_datos: ok` el 06/12/2026.
+- `https://reservas-quero-uejl.onrender.com/admin/dias-atencion`: HTTP 302 al login, ruta de la Fase 3.12 desplegada.
 - `respaldos/quero_20261205_123529.sql`: respaldo local real.
 - `MANUAL_TECNICO.md`: restauración, workflow, salud y monitoreo.
 - `GUIA_IMPRESION.md`: configuración de la tiquetera.
@@ -212,15 +214,16 @@ $env:DATABASE_URL="postgresql://...cadena-de-neon...?sslmode=require"
 
 ## 9. Conclusión
 
-El sistema queda funcional en local, con la suite completa en verde y las migraciones 010 y 011
-aplicadas en Neon. Para cerrar la entrega sin afirmaciones falsas, falta:
+El sistema queda funcional en local, con la suite completa en verde, las migraciones 010, 011 y
+012 aplicadas en Neon y el despliegue de Render confirmado: `/api/v1/salud` responde 200 con
+`base_datos: ok` y la ruta `/admin/dias-atencion` ya existe. Para cerrar la entrega sin
+afirmaciones falsas, falta:
 
-1. confirmar el despliegue de `main` en Render;
-2. ejecutar `manage.py verificar-bd` contra Neon;
-3. probar un pedido y una reserva reales en producción;
-4. activar y ejecutar una vez el workflow de respaldo;
-5. crear el monitor externo de `/api/v1/salud`;
-6. guardar capturas y grabar el video.
+1. probar un pedido y una reserva reales en producción;
+2. probar el cierre y la reapertura de un día desde Administración > Días de atención;
+3. activar y ejecutar una vez el workflow de respaldo;
+4. crear el monitor externo de `/api/v1/salud`;
+5. guardar capturas y grabar el video.
 
 Lo demás (código, pruebas, documentación técnica y de defensa) está en el repositorio y es
 verificable con los comandos citados.

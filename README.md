@@ -3,6 +3,9 @@
 Sistema web responsive y PWA para la gestión operativa de **reservas** y **pedidos** del restaurante y gastrobar **Quero** en Lima, Perú.  
 Desarrollado como proyecto universitario (UTP, Curso Integrador) para un cliente real.
 
+**Producción:** https://reservas-quero-uejl.onrender.com<br>
+**Salud:** https://reservas-quero-uejl.onrender.com/api/v1/salud
+
 **Documentos de cierre:** `INFORME_FINAL.md` (alcance, riesgos y evidencias), `CHECKLIST_ENTREGA.md` (puntos que faltan verificar en producción) y `ESTADO_ACTUAL.md` (estado real por fase).
 
 ---

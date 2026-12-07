@@ -11,9 +11,9 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 - [x] Migraciones 010 y 011 aplicadas en Neon (confirmación del equipo, 06/12/2026).
 - [x] Migración 012 (`dia_cerrado`) aplicada en Neon el 06/12/2026.
 - [x] Rama `fase-3-12` integrada en `main`.
-- [ ] Despliegue de `main` en Render confirmado con el código de la Fase 3.12 (incluye 3.13, 3.14 y 3.15).
+- [x] Despliegue de `main` en Render confirmado el 06/12/2026: `/admin/dias-atencion` responde 302 al login, señal de que la ruta de la Fase 3.12 está desplegada.
 - [x] `python manage.py verificar-bd` ejecutado contra Neon: todos los objetos OK, incluido `dia_cerrado`.
-- [ ] `/api/v1/salud` responde 200 en la URL pública de Render.
+- [x] `/api/v1/salud` responde 200 en `https://reservas-quero-uejl.onrender.com` con `base_datos: ok`.
 - [ ] `/api/v1/salud` responde 503 cuando la base no está disponible (prueba controlada).
 
 ## 2. Prueba funcional real en Render + Neon
@@ -28,12 +28,14 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 - [ ] Carrito con más de 20 platos bloqueado en `/pedir` con mensaje de WhatsApp.
 - [ ] Comprobante de pago adjuntado y visible solo para el staff.
 - [ ] Ticket de prueba impreso o previsualizado desde `/staff/imprimir/prueba`.
+- [ ] Día futuro cerrado desde `/admin/dias-atencion` y `/reservar` lo muestra como **Cerrado** sin permitir enviar.
+- [ ] Ese día reabierto y la web vuelve a aceptar reservas.
 
 ## 3. Respaldo y monitoreo
 
 - [ ] Secreto `DATABASE_URL` configurado en GitHub Actions.
 - [ ] Workflow **Respaldo y limpieza de Quero** ejecutado una vez.
-- [ ] Artefacto `.sql` descargado y verificado (por ejemplo, 13 `CREATE TABLE`).
+- [ ] Artefacto `.sql` descargado y verificado (por ejemplo, 14 `CREATE TABLE`).
 - [ ] Captura de la ejecución del workflow guardada.
 - [ ] Monitor externo creado sobre `/api/v1/salud` cada 5 minutos.
 - [ ] Captura del monitor en estado “up” guardada.
