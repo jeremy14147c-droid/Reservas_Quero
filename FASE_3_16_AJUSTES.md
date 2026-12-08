@@ -80,4 +80,8 @@ ALTER TABLE reserva ADD CONSTRAINT ck_reserva_forzar_solo_staff
 4. Una reserva pendiente no muestra "Liberar" ni "Modificar".
 
 ## 5. Nota para el informe
-Con la fase 3.16 el Word y los Excel necesitan otro cambio: nuevo RF (liberar y modificar reserva), estado `finalizada`, columna `duracion_manual_min`, **260 pruebas** (hoy dicen 196) y 14 tablas. Se hace cuando el agente termine esta fase.
+Con la fase 3.16 el Word y los Excel necesitan otro cambio: nuevo RF (liberar y modificar reserva), estado `finalizada`, columna `duracion_manual_min`, **261 pruebas** (hoy dicen 196) y 14 tablas. Se hace cuando el agente termine esta fase.
+
+> Nota del agente (07/12/2026): al cerrar estos ajustes el conteo quedó en **261**, porque a las 260
+> que ya había se sumó la prueba de regresión de la migración 014. Donde los documentos digan 260
+> debe decir 261.
