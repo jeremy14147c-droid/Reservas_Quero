@@ -152,6 +152,7 @@ CREATE TABLE reserva (
   cantidad_personas  INT  NOT NULL CHECK (cantidad_personas > 0),
   -- Duración manual en mesa (Fase 3.16). NULL = usar fn_duracion_estadia(cantidad_personas).
   duracion_manual_min SMALLINT NULL
+                     CONSTRAINT ck_reserva_duracion_manual_min
                      CHECK (duracion_manual_min IS NULL
                             OR (duracion_manual_min BETWEEN 15 AND 480 AND duracion_manual_min % 5 = 0)),
   estado             VARCHAR(12) NOT NULL DEFAULT 'pendiente'

@@ -4,8 +4,13 @@
 -- a) reserva.duracion_manual_min: NULL = duración automática por tamaño del grupo.
 --    Valores válidos: múltiplos de 5 entre 15 y 480 minutos.
 -- b) Nuevo estado final 'finalizada' (el grupo ya se fue antes de su hora de fin).
+--    El bucle borra SOLO el CHECK de los estados (busca 'no_llego'). Antes borraba
+--    cualquier restricción con 'estado' y 'pendiente', y eso incluía
+--    ck_reserva_forzar_solo_staff, que impide que la web fuerce el cupo.
 -- c) fn_carga_dia usa la duración manual cuando existe.
 -- d) fn_hay_cupo acepta una duración opcional (5.º argumento) y usa la manual.
+--    El texto de las dos funciones es el mismo de schema.sql: una base creada con
+--    la migración y otra creada desde cero quedan con las mismas funciones.
 
 BEGIN;
 
@@ -30,8 +35,8 @@ BEGIN
 END $$;
 
 -- b. Reemplazar el CHECK del estado para incluir 'finalizada'.
---    Se busca por definición (no solo por nombre) para cubrir bases donde el
---    nombre real sea distinto (PostgreSQL lo nombra reserva_estado_check).
+--    Se identifica por 'no_llego': ese texto solo está en el CHECK de estados.
+--    (Buscar 'pendiente' atrapaba también ck_reserva_forzar_solo_staff.)
 DO $$
 DECLARE
   restriccion record;
@@ -41,8 +46,7 @@ BEGIN
     FROM pg_constraint
     WHERE conrelid = 'reserva'::regclass
       AND contype = 'c'
-      AND pg_get_constraintdef(oid) ILIKE '%estado%'
-      AND pg_get_constraintdef(oid) ILIKE '%pendiente%'
+      AND pg_get_constraintdef(oid) ILIKE '%no_llego%'
   LOOP
     EXECUTE format('ALTER TABLE reserva DROP CONSTRAINT %I', restriccion.conname);
   END LOOP;
@@ -53,7 +57,22 @@ ALTER TABLE reserva
   CHECK (estado IN ('pendiente', 'confirmada', 'rechazada', 'cancelada',
                     'llego', 'no_llego', 'finalizada'));
 
--- c. fn_carga_dia: el fin de cada reserva respeta la duración manual.
+-- b2. Reparación: las bases donde ya corrió la versión anterior de esta migración
+--     se quedaron sin ck_reserva_forzar_solo_staff. Se vuelve a crear si falta.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'reserva'::regclass
+      AND conname = 'ck_reserva_forzar_solo_staff'
+  ) THEN
+    ALTER TABLE reserva
+      ADD CONSTRAINT ck_reserva_forzar_solo_staff
+      CHECK (NOT (excede_cupo AND canal = 'web' AND creado_por IS NULL AND estado = 'pendiente'));
+  END IF;
+END $$;
+
+-- c. fn_carga_dia (mismo texto que schema.sql).
 CREATE OR REPLACE FUNCTION fn_carga_dia(p_fecha DATE, p_excluir_reserva INT DEFAULT NULL)
 RETURNS TABLE (
   franja_inicio TIME, franja_fin TIME,
@@ -121,7 +140,7 @@ LANGUAGE sql STABLE AS $$
   ORDER BY k.b_ini;
 $$;
 
--- d. fn_hay_cupo con duración opcional.
+-- d. fn_hay_cupo con duración opcional (mismo texto que schema.sql).
 --    IMPORTANTE: sin este DROP, la versión de 4 argumentos seguiría existiendo
 --    y una llamada con 4 argumentos sería ambigua.
 DROP FUNCTION IF EXISTS fn_hay_cupo(DATE, TIME, INT, INT);
