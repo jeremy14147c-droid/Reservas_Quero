@@ -12,9 +12,12 @@ Cubre:
 """
 import secrets
 from datetime import datetime, time, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import psycopg
 import pytest
+from psycopg import errors as errores_pg
 from werkzeug.security import generate_password_hash
 
 from app import create_app
@@ -483,3 +486,79 @@ def test_detalle_muestra_botones_liberar_y_modificar(cliente, usuario_prueba, ap
     assert respuesta.status_code == 200
     assert "Liberar" in html
     assert "Modificar" in html
+
+
+# ---------------------------------------------------------------- migración 014
+
+
+def test_migracion_014_es_repetible_y_no_borra_ck_reserva_forzar_solo_staff(app):
+    """Regresión de la migración 014 (Fase 3.16).
+
+    La primera versión borraba toda restricción de `reserva` cuya definición
+    mencionara 'estado' y 'pendiente', y eso atrapaba a
+    `ck_reserva_forzar_solo_staff`, la que impide que una reserva web fuerce el
+    cupo. Aquí se simula una base ya dañada (sin esa restricción), se ejecuta la
+    migración DOS veces y se comprueba que la deja reparada e igual a schema.sql.
+
+    El archivo trae su propio BEGIN/COMMIT, por eso la conexión va en autocommit.
+    Al final la base queda con las restricciones correctas y sin datos de prueba.
+    """
+    ruta = Path(__file__).resolve().parents[1] / "migraciones" / "014_liberar_y_modificar.sql"
+    sql = ruta.read_text(encoding="utf-8")
+    codigo = "Q-" + "".join(secrets.choice("23456789ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(6))
+
+    with psycopg.connect(app.config["DATABASE_URL"], autocommit=True) as conexion:
+        with conexion.cursor() as cursor:
+            # Simula la base que dejó la versión anterior de la migración.
+            cursor.execute("ALTER TABLE reserva DROP CONSTRAINT IF EXISTS ck_reserva_forzar_solo_staff")
+
+            cursor.execute(sql)
+            cursor.execute(sql)  # repetible: la segunda pasada no debe fallar
+
+            cursor.execute(
+                """
+                SELECT conname, pg_get_constraintdef(oid)
+                FROM pg_constraint
+                WHERE conrelid = 'reserva'::regclass
+                """
+            )
+            definiciones = {nombre: definicion for nombre, definicion in cursor.fetchall()}
+
+            assert "ck_reserva_forzar_solo_staff" in definiciones, (
+                "La migración 014 borró ck_reserva_forzar_solo_staff y no la volvió a crear"
+            )
+            assert "excede_cupo" in definiciones["ck_reserva_forzar_solo_staff"]
+            assert "reserva_estado_check" in definiciones
+            assert "finalizada" in definiciones["reserva_estado_check"]
+            assert "ck_reserva_duracion_manual_min" in definiciones
+
+            # fn_hay_cupo debe quedar una sola vez y con 5 argumentos (sin la vieja de 4).
+            cursor.execute(
+                """
+                SELECT p.pronargs
+                FROM pg_proc p
+                JOIN pg_namespace n ON n.oid = p.pronamespace
+                WHERE p.proname = 'fn_hay_cupo' AND n.nspname = 'public'
+                """
+            )
+            assert [fila[0] for fila in cursor.fetchall()] == [5]
+
+            # La web sigue sin poder forzar el cupo.
+            cursor.execute(
+                "INSERT INTO cliente (nombre, telefono, acepta_datos) "
+                "VALUES ('MIGRACION 014', '900000014', TRUE) RETURNING cliente_id"
+            )
+            cliente_id = cursor.fetchone()[0]
+            try:
+                with pytest.raises(errores_pg.CheckViolation):
+                    cursor.execute(
+                        """
+                        INSERT INTO reserva (codigo, cliente_id, fecha, hora, cantidad_personas,
+                                             estado, canal, excede_cupo)
+                        VALUES (%s, %s, CURRENT_DATE, '13:00', 2, 'pendiente', 'web', TRUE)
+                        """,
+                        (codigo, cliente_id),
+                    )
+            finally:
+                cursor.execute("DELETE FROM reserva WHERE codigo = %s", (codigo,))
+                cursor.execute("DELETE FROM cliente WHERE cliente_id = %s", (cliente_id,))
