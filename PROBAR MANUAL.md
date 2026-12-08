@@ -13,6 +13,7 @@ El cambio de "días abiertos" está **sin commit** en tu PC. En el código de ah
 - [ ] Commit de todos los archivos de la función, incluida la **eliminación** de `app/dao/dia_cerrado_dao.py` y los archivos nuevos `app/dao/dia_abierto_dao.py` y `migraciones/013_dias_abiertos.sql`. No incluyas los dos archivos `Manual técnico - Quero Gastrobar.docx`.
 - [ ] Push de la rama `fase-3-12-dias-abiertos` y merge a `main`.
 - [ ] **Aplicar `migraciones/013_dias_abiertos.sql` en Neon ANTES de que Render despliegue.** Si Render despliega primero, `/reservar` y `/pedir` fallan porque no existe la tabla `dia_abierto`.
+- [ ] Si además integras la Fase 3.16 (`fase-3-16`): `python manage.py respaldar-bd` y luego aplicar `migraciones/014_liberar_y_modificar.sql` en Neon **antes** del despliegue. El código nuevo llama a `fn_hay_cupo` con 5 argumentos y falla si la migración no está.
 - [ ] En tu PC o contra Neon: `python manage.py verificar-bd` debe terminar con "Todo listo".
 - [ ] Render terminó el despliegue (estado "Live").
 - [ ] Abrir `https://reservas-quero-uejl.onrender.com/api/v1/salud`: debe responder con el estado de la base y la versión.
@@ -182,7 +183,7 @@ Efectos que debes comprobar en la web (no solo que se guarde):
 - [ ] Las pendientes están ordenadas por llegada (la más antigua primero). **No** hay contador de minutos de espera: no es un error, así quedó documentado.
 - [ ] Si hay pendientes de otros días, aparece el aviso con la cantidad.
 - [ ] **Confirmar** y **Rechazar** (el motivo es opcional): la reserva cambia de estado y el cliente lo ve en su enlace.
-- [ ] **Llegó**, **No llegó** y **Cancelar** (con motivo): el cupo se libera.
+- [ ] **Llegó** y **No llegó**: el cupo se recalcula.
 - [ ] **Cambiar hora**: conserva la hora anterior y recalcula franjas.
 - [ ] Crear una reserva desde el staff pasando el cupo: sale advertencia y deja **forzar**.
 - [ ] Panel **Sin reserva ahora**: + suma 1, − resta 1, mantener presionado acelera. Las barras de la franja actual cambian.
@@ -204,6 +205,22 @@ Efectos que debes comprobar en la web (no solo que se guarde):
 **Carta del staff (`/staff/carta`)**
 - [ ] Cambiar disponibilidad y precio de un plato: se refleja en `/carta` y en `/pedir`.
 - [ ] Solo el admin puede crear o editar platos y categorías; el empleado no.
+
+**Liberar mesa y modificar una reserva (Fase 3.16)**
+- [ ] Una reserva **confirmada** muestra en el menú ⋮ **Modificar**, **Cambiar hora** y **Liberar**. Ya **no** existe "Cancelar reserva".
+- [ ] Una solicitud **pendiente** solo muestra WhatsApp, Llamar, Ver detalle e Imprimir ticket: no se puede liberar ni modificar.
+- [ ] **Liberar** una confirmada pide confirmación, pide un motivo opcional (vacío = "Liberada por el staff") y la deja **CANCELADA** con el motivo guardado.
+- [ ] **Liberar** una reserva en **Llegó** pide confirmación ("el grupo ya se fue"), la deja en el estado final **finalizada** y la saca de la pizarra.
+- [ ] Al liberar, las franjas vuelven a mostrar el cupo libre y `/reservar` ofrece otra vez esas horas (si estaban llenas).
+- [ ] **Modificar** una confirmada permite cambiar hora, personas, duración y nota. Nombre y teléfono no se editan.
+- [ ] **Modificar** una reserva en **Llegó** permite cambiar personas, duración y nota, pero la hora aparece oculta (el grupo ya está sentado).
+- [ ] Dejar todo igual y guardar: avisa que no hay cambios, no guarda nada.
+- [ ] Poner una **duración manual** (múltiplo de 5, entre 15 y 480) muestra el ⏱ en la tarjeta y el "hasta" cambia; vaciarla vuelve a la duración automática.
+- [ ] Duración inválida (por ejemplo 17 o 600): mensaje claro, sin error 500.
+- [ ] Modificar de forma que se pase del cupo: aparece la advertencia y se puede **forzar**; al forzar la tarjeta muestra **Forzada**.
+- [ ] **Pulsación larga** (600 ms) sobre una reserva confirmada o en Llegó abre el modal de Modificar.
+- [ ] Página pública de una reserva **finalizada**: muestra "¡Gracias por tu visita!".
+- [ ] El ticket de una reserva modificada muestra "ANTES … → AHORA …".
 
 **Impresión**
 - [ ] `/staff/imprimir/prueba`: alternar ancho 80/58 mm y reimprimir.
@@ -237,7 +254,7 @@ SELECT * FROM dia_abierto WHERE motivo = '__prueba__';
 
 - [ ] No hay filas con motivo `__prueba__` en producción.
 - [ ] La tabla vieja `dia_cerrado` (migración 012) puede seguir existiendo; el código ya no la usa. No la borres antes de la entrega sin avisar.
-- [ ] En tu PC: `python -m pytest -q` termina en **207 passed** (con la base sembrada con `python manage.py cargar-ejemplo`).
+- [ ] En tu PC: `python -m pytest -q` termina en **260 passed** (con la base sembrada con `python manage.py cargar-ejemplo`).
 
 ---
 

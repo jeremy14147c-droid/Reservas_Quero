@@ -161,7 +161,8 @@ Diferencia: `disponible` = "se acabó hoy, vuelve mañana"; `activo` = "ya no se
 | `hora` | TIME. Hora de reloj del local, no un instante. | NOT NULL. | Hora de llegada. | D12 |
 | `hora_anterior` | TIME. | **NULL permitido.** Vacío = nunca se cambió. | Hora previa tras un cambio; permite el ticket "ANTES → AHORA". **Solo guarda el último cambio:** si se reprograma dos veces, se pierde la primera hora. | D13 |
 | `cantidad_personas` | INT, CHECK > 0. | NOT NULL. | Tamaño del grupo. Con él se calculan mesas y aforo. | OK |
-| `estado` | VARCHAR(12), CHECK, DEFAULT `pendiente`. | NOT NULL. Valores: `pendiente`, `confirmada`, `rechazada`, `cancelada`, `llego`, `no_llego`. | Solo `confirmada` y `llego` ocupan cupo. Las `pendiente` **no**. `no_llego`, `cancelada` y `rechazada` liberan el cupo. `no_llego` es estado final: si el cliente aparece después, se crea una reserva nueva. | OK |
+| `duracion_manual_min` | SMALLINT, CHECK: NULL o múltiplo de 5 entre 15 y 480. | **NULL permitido.** NULL = duración automática según el tamaño del grupo. | Duración en mesa fijada a mano por el staff para UNA reserva (Fase 3.16), por ejemplo extender un grupo de 8 de 90 a 120 min. La usan `fn_carga_dia`, `fn_hay_cupo` y el vencimiento con `COALESCE(duracion_manual_min, fn_duracion_estadia)`. | Nuevo |
+| `estado` | VARCHAR(12), CHECK, DEFAULT `pendiente`. | NOT NULL. Valores: `pendiente`, `confirmada`, `rechazada`, `cancelada`, `llego`, `no_llego`, `finalizada`. | Solo `confirmada` y `llego` ocupan cupo. Las `pendiente` **no**. `no_llego`, `cancelada`, `rechazada` y `finalizada` liberan el cupo. `no_llego` es estado final: si el cliente aparece después, se crea una reserva nueva. `finalizada` es el estado final de una reserva con el cliente ya sentado que el staff libera porque el grupo se fue. | OK |
 | `canal` | VARCHAR(5), CHECK (`web` o `staff`), DEFAULT `staff`. | NOT NULL. | Cómo entró la reserva. Agregar WhatsApp como canal requiere cambiar este CHECK. | OK |
 | `excede_cupo` | BOOLEAN, DEFAULT FALSE. | NOT NULL. Por defecto FALSE. | TRUE cuando el staff confirmó o creó la reserva **aun superando** el cupo. Sirve para saber después qué reservas se forzaron. Es una marca del momento: si luego se cancelan otras reservas, la marca no se recalcula. | Nuevo |
 | `nota` | VARCHAR(300). | **NULL permitido.** | Comentario del cliente o del staff (cumpleaños, silla de bebé). | OK |
@@ -171,7 +172,7 @@ Diferencia: `disponible` = "se acabó hoy, vuelve mañana"; `activo` = "ya no se
 | `actualizado_en` | TIMESTAMPTZ, DEFAULT `now()`. | NOT NULL. **No se actualiza solo:** la app debe llenarlo en cada cambio. | Última modificación. | D11 |
 
 **Reglas de la tabla (las hace cumplir la base):**
-- `ux_reserva_cliente_fecha_hora`: un cliente no puede tener dos reservas `pendiente`, `confirmada` o `llego` a la misma fecha y hora. Una `no_llego`, `cancelada` o `rechazada` no cuenta.
+- `ux_reserva_cliente_fecha_hora`: un cliente no puede tener dos reservas `pendiente`, `confirmada` o `llego` a la misma fecha y hora. Una `no_llego`, `cancelada`, `rechazada` o `finalizada` no cuenta.
 - `ck_reserva_forzar_solo_staff`: una reserva en estado `pendiente`, de canal `web` y sin `creado_por` **no puede** venir con `excede_cupo = TRUE`. La web nunca fuerza el cupo. Ojo: la regla solo cubre ese caso; si el staff confirma después una reserva web sobre el cupo, `excede_cupo` sí puede quedar en TRUE.
 - No hay columna de mesa: el sistema **cuenta** mesas, no las asigna.
 
@@ -272,16 +273,17 @@ Son cálculos que **no se guardan**: se calculan al consultar para no tener dato
 
 ### 4.3 Función `fn_carga_dia(fecha, [reserva_a_excluir])`
 - **Qué calcula:** para cada franja del día (de apertura a cierre, cada `franja_min`): reservas, personas, mesas, límites, lo libre, cuál recurso limita (`limita`: `mesas` o `personas`) y el `nivel`.
-- **Reglas de conteo:** solo cuentan `confirmada` y `llego`. Cada reserva ocupa mesa durante la duración que manda `fn_duracion_estadia(personas)` (30 min para 1–3 pax, 60 para 4–7, 90 para 8 o más), así que aparece en **todas** las franjas que cubre. Mesas por reserva = personas ÷ `personas_por_mesa`, redondeado hacia arriba. Límites = aforo y mesas × `porcentaje_reservable` (vacío = 100 %), redondeados hacia abajo.
+- **Reglas de conteo:** solo cuentan `confirmada` y `llego`. Cada reserva ocupa mesa durante su duración efectiva: `duracion_manual_min` si el staff la fijó (Fase 3.16) o `fn_duracion_estadia(personas)` (30 min para 1–3 pax, 60 para 4–7, 90 para 8 o más), así que aparece en **todas** las franjas que cubre. Mesas por reserva = personas ÷ `personas_por_mesa`, redondeado hacia arriba. Límites = aforo y mesas × `porcentaje_reservable` (vacío = 100 %), redondeados hacia abajo.
 - **`nivel`:** `excedido` si se superó el límite de personas o de mesas (se pinta en rojo); `alerta` si el más lleno de los dos llega a `umbral_alerta_pct`; `ok` en los demás casos. `personas_libres` y `mesas_libres` **pueden ser negativas** cuando hay exceso.
 - **Dónde se usa:** la pizarra digital del día. El parámetro opcional ignora una reserva al moverla de hora.
 
-### 4.4 Función `fn_hay_cupo(fecha, hora, personas, [reserva_a_excluir])`
+### 4.4 Función `fn_hay_cupo(fecha, hora, personas, [reserva_a_excluir], [duracion])`
 - **Qué calcula:** responde SÍ o NO a "¿cabe este grupo en todas las franjas que ocuparía?". Fuera del horario del local responde NO.
+- **Duración (Fase 3.16):** el quinto parámetro opcional es la duración efectiva de la reserva que se crea o mueve. Vacío = automática por tamaño. La versión de 4 argumentos sigue funcionando por los valores por defecto.
 - **Uso por canal:** la **web** la usa como filtro duro (el cliente no ve el salón). El **staff** la usa solo para mostrar la advertencia; si fuerza, la reserva se guarda con `excede_cupo = TRUE`. El staff nunca queda bloqueado.
 
 ### 4.5 Cálculos que hace la aplicación y no la base
-- **Reserva pasada de tolerancia:** `fecha + hora + tolerancia_min` ya pasó y la reserva sigue `confirmada` → alerta en rojo. El staff puede liberarla (`no_llego`) o cambiar la hora, aunque la tolerancia ya haya pasado.
+- **Reserva pasada de tolerancia:** `fecha + hora + tolerancia_min` ya pasó y la reserva sigue `confirmada` → alerta en rojo. El staff puede liberarla (botón "Liberar": `cancelada`; con el cliente ya sentado, `finalizada`) o cambiar la hora, aunque la tolerancia ya haya pasado.
 - **Pedido demorado en cocina:** el tiempo desde `preparacion_en` supera `umbral_preparacion_min` → rojo.
 - **Tope de reservas web por teléfono:** la app lee `reservas_web_24h` y lo compara con el tope.
 - **Búsqueda de plato por número:** coincidencia exacta con `plato.codigo`.

@@ -204,7 +204,7 @@ Son como los `scripts` de `package.json`. `manage.py` también crea la `app`, po
 
 ### 4.12 `pytest`: pruebas automáticas
 
-- Cada función `test_...` comprueba una regla. Hay **206 pruebas** en 33 archivos (`tests/` y `tests/unidad/`; 8 de ellos unitarios sin base de datos).
+- Cada función `test_...` comprueba una regla. Hay **260 pruebas** en 35 archivos (`tests/` y `tests/unidad/`; 9 de ellos unitarios sin base de datos).
 - `conftest.py` prepara el escenario común (como un `beforeEach` de Jest): crea una app de prueba y usuarios de prueba, y los borra al terminar.
 - Ejecutas `pytest` y debe salir todo en verde. El caché de tu zip muestra **cero fallos** en la última corrida, pero no la ejecuté yo.
 - Ojo: **las pruebas usan tu base de datos real** (la del `.env`). Por eso borran lo que crean.
@@ -243,10 +243,11 @@ Luego el **staff** ve la solicitud en la pizarra, la **confirma** (`confirmar_re
 TRANSICIONES_VALIDAS = {
     "pendiente":  {"confirmada", "rechazada", "cancelada"},
     "confirmada": {"llego", "no_llego", "cancelada"},
+    "llego":      {"finalizada"},
 }
 ```
 
-Es un diccionario que dice **a dónde se puede ir desde cada estado**. Y `transicion_reserva()` es la **única función** que cambia un estado: revisa este diccionario y rechaza lo imposible (por ejemplo, de `rechazada` a `confirmada`). Los estados finales (`llego`, `no_llego`...) no aparecen como llave, así que no se pueden mover. Para agregar un estado nuevo, **añades datos**, no código.
+Es un diccionario que dice **a dónde se puede ir desde cada estado**. Y `transicion_reserva()` es la **única función** que cambia un estado: revisa este diccionario y rechaza lo imposible (por ejemplo, de `rechazada` a `confirmada`). Los estados finales (`no_llego`, `finalizada`, `cancelada`, `rechazada`) no aparecen como llave, así que no se pueden mover. `llego` sí aparece, pero solo para dejar la reserva en `finalizada` cuando el staff libera la mesa porque el grupo ya se fue. Para agregar un estado nuevo, **añades datos**, no código.
 
 ### 6.2 Qué hace la base de datos y no Python
 

@@ -3,7 +3,7 @@
 **Entrega:** 06/12/2026  
 **Rama desplegada:** `main`  
 **Base de datos:** PostgreSQL 16 (Neon en producción, PostgreSQL local para desarrollo)  
-**Estado de las pruebas:** 206 pruebas automatizadas en verde (33 archivos de prueba)
+**Estado de las pruebas:** 260 pruebas automatizadas en verde (35 archivos de prueba)
 
 > Este informe solo afirma lo que el código, los comandos y `git log` permiten demostrar.
 > No se declara “verificado en producción” hasta completar una prueba real de pedido y reserva
@@ -52,6 +52,7 @@ como trabajo futuro y están documentadas en `ESTADO_ACTUAL.md` (sección 6).
 | Login y cambio obligatorio de clave | `/auth/login`, `/cambiar-clave` | Entregado |
 | Pizarra del día por franjas | `/staff/reservas` | Entregado |
 | Detalle, confirmación, rechazo, llegada y cambio de hora | `/staff/reserva/<id>` | Entregado |
+| Liberar mesa y modificar una reserva (hora, personas, duración y nota) | `/staff/reservas`, `/staff/reserva/<id>` | En la rama `fase-3-16`, migración 014 pendiente en Neon |
 | Rechazar todas las pendientes del día | API + botón | Entregado |
 | Contador de personas sin reserva | `/api/v1/sin-reserva/*` | Entregado |
 | Cola de pedidos, aceptar, rechazar y cobrar | `/staff/pedidos` | Entregado |
@@ -112,11 +113,11 @@ y como separación de responsabilidades.
 
 ## 4. Calidad y pruebas
 
-- **206 pruebas automatizadas** en **33 archivos** de `tests/`.
+- **260 pruebas automatizadas** en **35 archivos** de `tests/`.
 - Pruebas unitarias sin base de datos para reglas puras en `tests/unidad/`.
 - Pruebas de integración contra PostgreSQL para cupos, transiciones, comprobantes, salud y respaldo.
 - Ciclo TDD documentado en `git log`: commits `test:` antes de `feat:` o `fix:`.
-- Suite completa ejecutada: **206 passed**.
+- Suite completa ejecutada: **260 passed**.
 - Se corrigió una prueba dependiente de la hora (`tests/test_fase3_5.py`) forzando el horario
   local abierto durante sus POST.
 
@@ -149,9 +150,11 @@ Comando de verificación:
 
 ### 6.1. Migraciones
 
-Las migraciones **010** (`margen_vencimiento_min`), **011** (`max_platos_pedido`) y
-**012** (`dia_cerrado`) fueron aplicadas en Neon el **06/12/2026**, según confirmación
+Las migraciones **010** (`margen_vencimiento_min`), **011** (`max_platos_pedido`),
+**012** (`dia_cerrado`) y **013** (`dia_abierto`) fueron aplicadas en Neon el **06/12/2026**, según confirmación
 del equipo. La Fase 3.12 está integrada en `main` y desplegada en Render (`/admin/dias-atencion` responde 302 al login); falta la prueba funcional real en producción.
+La migración **014** (`duracion_manual_min` y el estado `finalizada`, Fase 3.16) está **pendiente de aplicar en Neon**
+y debe ejecutarse antes de desplegar la rama `fase-3-16`.
 
 Para comprobar la base de producción:
 
@@ -200,7 +203,7 @@ $env:DATABASE_URL="postgresql://...cadena-de-neon...?sslmode=require"
 ## 8. Evidencias para la entrega
 
 - `git log --oneline`: ramas por fase, commits `test:`, `feat:`, `fix:`, `docs:` y merges.
-- `pytest -q`: 206 pruebas en verde.
+- `pytest -q`: 260 pruebas en verde.
 - `https://reservas-quero-uejl.onrender.com/api/v1/salud`: HTTP 200 con `base_datos: ok` el 06/12/2026.
 - `https://reservas-quero-uejl.onrender.com/admin/dias-atencion`: HTTP 302 al login, ruta de la Fase 3.12 desplegada.
 - `respaldos/quero_20261205_123529.sql`: respaldo local real.
