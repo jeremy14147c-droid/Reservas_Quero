@@ -254,7 +254,7 @@ SELECT * FROM dia_abierto WHERE motivo = '__prueba__';
 
 - [ ] No hay filas con motivo `__prueba__` en producción.
 - [ ] La tabla vieja `dia_cerrado` (migración 012) puede seguir existiendo; el código ya no la usa. No la borres antes de la entrega sin avisar.
-- [ ] En tu PC: `python -m pytest -q` termina en **260 passed** (con la base sembrada con `python manage.py cargar-ejemplo`).
+- [ ] En tu PC: `python -m pytest -q` termina en **261 passed** (con la base sembrada con `python manage.py cargar-ejemplo`).
 
 ---
 

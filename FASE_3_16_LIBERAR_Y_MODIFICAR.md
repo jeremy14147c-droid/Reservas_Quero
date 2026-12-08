@@ -1,5 +1,9 @@
 # Fase 3.16 – Liberar mesa y modificar una reserva (rama `fase-3-16`; migración 014)
 
+> **EJECUTADA (07/12/2026).** Se implementó completa; la corrección de la migración 014 está en
+> `FASE_3_16_AJUSTES.md` (también ejecutada). Estado final: **261 pruebas en verde**.
+> Este documento queda como registro de la especificación original, no como trabajo pendiente.
+
 Este archivo se pega tal cual en `PROMPTS_POR_FASE.md` (después de la Fase 3.15) o se le da directo al agente.
 Revisado contra el código del zip `Reservas_Quero (8)` (rama `fase-3-12-dias-abiertos`, commit `26521c6`).
 

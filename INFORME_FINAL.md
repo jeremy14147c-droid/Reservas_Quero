@@ -3,7 +3,7 @@
 **Entrega:** 06/12/2026  
 **Rama desplegada:** `main`  
 **Base de datos:** PostgreSQL 16 (Neon en producción, PostgreSQL local para desarrollo)  
-**Estado de las pruebas:** 260 pruebas automatizadas en verde (35 archivos de prueba)
+**Estado de las pruebas:** 261 pruebas automatizadas en verde (35 archivos de prueba)
 
 > Este informe solo afirma lo que el código, los comandos y `git log` permiten demostrar.
 > No se declara “verificado en producción” hasta completar una prueba real de pedido y reserva
@@ -113,11 +113,11 @@ y como separación de responsabilidades.
 
 ## 4. Calidad y pruebas
 
-- **260 pruebas automatizadas** en **35 archivos** de `tests/`.
+- **261 pruebas automatizadas** en **35 archivos** de `tests/`.
 - Pruebas unitarias sin base de datos para reglas puras en `tests/unidad/`.
 - Pruebas de integración contra PostgreSQL para cupos, transiciones, comprobantes, salud y respaldo.
 - Ciclo TDD documentado en `git log`: commits `test:` antes de `feat:` o `fix:`.
-- Suite completa ejecutada: **260 passed**.
+- Suite completa ejecutada: **261 passed**.
 - Se corrigió una prueba dependiente de la hora (`tests/test_fase3_5.py`) forzando el horario
   local abierto durante sus POST.
 
@@ -203,7 +203,7 @@ $env:DATABASE_URL="postgresql://...cadena-de-neon...?sslmode=require"
 ## 8. Evidencias para la entrega
 
 - `git log --oneline`: ramas por fase, commits `test:`, `feat:`, `fix:`, `docs:` y merges.
-- `pytest -q`: 260 pruebas en verde.
+- `pytest -q`: 261 pruebas en verde.
 - `https://reservas-quero-uejl.onrender.com/api/v1/salud`: HTTP 200 con `base_datos: ok` el 06/12/2026.
 - `https://reservas-quero-uejl.onrender.com/admin/dias-atencion`: HTTP 302 al login, ruta de la Fase 3.12 desplegada.
 - `respaldos/quero_20261205_123529.sql`: respaldo local real.

@@ -276,6 +276,16 @@ La migración se ejecutó dos veces seguidas en la base local y `python manage.p
 (respuesta **"Todo listo"**) comprueba la columna nueva. **En Neon está pendiente de aplicar**;
 el código nuevo llama a `fn_hay_cupo` con 5 argumentos y falla si la migración no está.
 
+**Corrección del 07/12/2026 (migración 014).** La primera versión borraba toda restricción
+de `reserva` cuya definición mencionara `estado` y `pendiente`, y eso incluía
+`ck_reserva_forzar_solo_staff`: una base migrada dejaba que la web forzara el cupo. Ahora el
+bucle solo borra el CHECK de estados (busca `no_llego`) y la migración **repara** esa restricción
+si no existe, así que volver a ejecutarla arregla cualquier base dañada. Además, `schema.sql`
+nombra la restricción de duración `ck_reserva_duracion_manual_min`, igual que la migración.
+Una prueba nueva (`test_migracion_014_es_repetible_y_no_borra_ck_reserva_forzar_solo_staff`)
+simula la base dañada, aplica la migración dos veces y comprueba las restricciones, que la web
+sigue sin poder forzar el cupo y que solo queda la versión de 5 argumentos de `fn_hay_cupo`.
+
 ### 7.2 Capas
 
 - **Servicio** (`app/servicios/reservas.py`): `liberar_reserva()` (`confirmada` → `cancelada`
@@ -295,7 +305,7 @@ el código nuevo llama a `fn_hay_cupo` con 5 argumentos y falla si la migración
 
 ### 7.3 Cómo se probó
 
-- Suite completa: **260 pruebas en verde** (207 previas + 53 nuevas).
+- Suite completa: **261 pruebas en verde** (207 previas + 54 nuevas).
 - En el navegador: reserva de 8 pax a las 13:00 → "Llegó" → duración 120 min (ocupa hasta las 15:00);
   "Liberar" la deja `finalizada`, desaparece de la pizarra y `/reservar` vuelve a ofrecer las horas;
   "Modificar" cambia hora y personas y, sin cupo, avisa y permite forzar (marca "Forzada");

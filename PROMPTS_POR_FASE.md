@@ -546,6 +546,8 @@ Criterio de terminado: existe un respaldo generado por el script, el cron config
 ```
 
 ## Fase 3.16 – Liberar mesa y modificar una reserva (rama `fase-3-16`; migración 014)
+> **EJECUTADA (07/12/2026) con 261 pruebas en verde.** Ajustes posteriores de la migración 014 en
+> `FASE_3_16_AJUSTES.md`. Se deja el prompt como registro de lo que se pidió.
 ```
 Contexto: AGENTS.md secciones 7, 8 y 14 (TDD obligatorio, migraciones repetibles y numeradas), ESTADO_ACTUAL.md y FASE_3_16_LIBERAR_Y_MODIFICAR.md (hechos verificados y decisiones). No tocar fases cerradas fuera de lo pedido. Presenta el plan antes de programar y muestra salida roja y verde de cada prueba.
 
