@@ -1,4 +1,4 @@
-# ESTADO ACTUAL – léelo primero (actualizado el 06/12/2026)
+# ESTADO ACTUAL – léelo primero (actualizado el 07/12/2026)
 
 Archivo para el equipo y el agente. Si algo contradice a otro documento del repo, manda este archivo y luego `AGENTS.md`.
 **El plazo de entrega se amplió al domingo 06/12/2026.** Hasta entonces manda la sección 2b (ronda de correcciones críticas); la sección 2 queda como historial.
@@ -14,6 +14,7 @@ Archivo para el equipo y el agente. Si algo contradice a otro documento del repo
 - **Fase 4 recortada = HECHA en lo esencial**: `manifest.webmanifest` + íconos + service worker sin caché, `/staff/imprimir/prueba`, `manage.py cargar-demo`, README real. Suite al cierre de esa fase: **169 pruebas en verde**; tras la 3.13, su corrección de zona horaria, la 3.14 y la 3.15: **196**.
 - **Pendiente antes de la entrega:** probar en el navegador el recorrido completo en Render, activar el workflow de respaldo y el monitor externo, actualizar manuales/video y los documentos de defensa (conteo de pruebas y trabajo futuro). Las migraciones **010**, **011** y **012** ya están aplicadas en Neon y el despliegue de Render ya responde. La Fase 3.11 está hecha; la 3.15 está integrada (falta activar cron y monitor); la 3.12 está integrada y desplegada (falta la prueba funcional de cierre de día).
 - **Fase 4 (instalable, impresión de prueba, demo, README) = HECHA**: existen `manifest.webmanifest`, service worker sin caché, `/staff/imprimir/prueba` y `manage.py cargar-demo`; el README ya no afirma nada que el código no demuestre.
+- **Fase 3.16 (liberar mesa y modificar una reserva) = HECHA en la rama `fase-3-16` con 261 pruebas en verde** (07/12/2026). Agrega la columna `reserva.duracion_manual_min` (NULL = automática), el estado final `finalizada`, el botón rojo "Liberar" (`confirmada` → `cancelada`, `llego` → `finalizada`) y "Modificar" (hora solo en `confirmada`; personas, duración y nota en `confirmada` y `llego`). Incluye la migración **014** (aplicada dos veces en la base local para comprobar que es repetible). **Corrección (07/12/2026):** la primera versión de la 014 borraba por error `ck_reserva_forzar_solo_staff` (la web podía forzar el cupo); ya está corregida y la misma migración la repara al volver a ejecutarse. **Falta:** aplicar la 014 corregida en Neon si no se hizo a mano, fusionar la rama a `main`, desplegar y repetir la prueba funcional en Render.
 - Después de cada fase se debe aplicar la migración nueva en **Neon** (la base de producción) antes de desplegar; si no, la página falla en producción aunque las pruebas locales pasen.
 
 ## 2. Prioridades hasta la entrega (decisión del 01/12/2026)
@@ -44,6 +45,7 @@ Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sec
 | 3 | 3.15 | Rúbrica: respaldo programado (`pg_dump`), cron, monitoreo y plan documentado (el logging estructurado ya existe) | ninguna | Integrada en `main` (196 pruebas; falta activar cron y monitor) |
 | 4 | – | Informe, manuales, capturas y anexos (marcadores amarillos del informe) | – | Informe y checklist creados; faltan capturas, video y prueba real en Render |
 | 5 (solo si sobra) | 3.12 | Días de atención en vista semanal (pasa a la migración **012**) | 012 | Integrada en `main` (206 pruebas); migración 012 aplicada en Neon y ruta desplegada en Render el 06/12/2026; falta la prueba funcional de cierre de día |
+| 6 | 3.16 | Liberar mesa (botón rojo) y modificar una reserva (hora, personas, duración manual y nota) | 014 | **Hecha en la rama `fase-3-16` (261 pruebas); falta aplicar la 014 en Neon, fusionar y desplegar** |
 
 **Decisiones del 04/12/2026**
 - **Pedidos web:** se rechazan si NO se cumple `esta_abierto_ahora(config)` (interruptor Y horario `[hora_apertura, hora_cierre)`). Quedó corregido en `crear_pedido_recojo_web` y la página `/pedir` muestra el motivo y deshabilita el botón.
@@ -64,6 +66,8 @@ Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sec
 **Estado de la 3.15 (05/12/2026):** integrada en `main` con **196 pruebas en verde**. Incluye `manage.py respaldar-bd`, el workflow `.github/workflows/respaldo.yml` y `/api/v1/salud` con base y versión. Se generó un respaldo real local. Falta que el equipo configure el secreto `DATABASE_URL`, ejecute el workflow una vez, cree el monitor externo y guarde las capturas. Ver `MANUAL_TECNICO.md`.
 
 **Estado de la 3.12 (06/12/2026):** integrada en `main` con **206 pruebas en verde**. Incluye la tabla `dia_cerrado` (migración 012), la vista semanal en Administración > Días de atención, el bloqueo de reservas y pedidos web para esos días y el aviso de reservas afectadas sin cancelarlas. La migración 012 se aplicó en la base local y en Neon el 06/12/2026. La ruta `/admin/dias-atencion` ya está desplegada en Render; falta la prueba funcional de cerrar y reabrir un día con una cuenta de administrador.
+
+**Estado de la 3.16 (07/12/2026):** hecha en la rama `fase-3-16` con **261 pruebas en verde** (207 previas + 54 nuevas). Cierra el hueco de las reservas `llego`, que antes no tenían forma de liberar la mesa: ahora "Liberar" deja `cancelada` una confirmada y `finalizada` una con el cliente sentado. Agrega "Modificar" (menú ⋮, detalle y pulsación larga de 600 ms) con hora, personas, duración manual y nota. La migración **014** se aplicó dos veces en la base local (es repetible) y `python manage.py verificar-bd` responde "Todo listo". **Falta:** respaldar la base, aplicar la 014 en Neon, fusionar a `main`, desplegar y repetir la prueba en Render.
 
 **Corrección de zona horaria (04/12/2026):** el vencimiento automático comparaba `fecha + hora` (TIMESTAMP sin zona) contra `ahora` (TIMESTAMPTZ). En Neon la sesión suele estar en UTC, así que una reserva de 9:00 pm podía rechazarse a las 8:30 pm de Lima. Ahora el SQL compara explícitamente con `AT TIME ZONE 'America/Lima'` para pendientes y para confirmadas. No requiere migración nueva; sí requiere desplegar el código corregido.
 
@@ -86,7 +90,7 @@ Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sec
 1. Plan primero, aprobación después (en la entrega, el plan debe ser corto: máximo 15 líneas).
 2. TDD: prueba en rojo (commit `test:`) → código mínimo en verde (`feat:` o `fix:`) → refactor. Mostrar la salida roja y la verde.
 3. Una rama por fase; al terminar con todo en verde, integrar a `main`. Nunca versionar `.venv/`, `.env`, `__pycache__/` ni `.vscode/`.
-4. Cambios de base de datos: scripts repetibles y numerados en `migraciones/` (existen 001 a 006; la 3.7 usa la **007**, la 3.9 la **008**, la 3.10 la **009**, la 3.13 la **010**, la 3.14 la **011** y la 3.12 la **012**) y el mismo resultado en `schema.sql`. Aplicar la migración en Neon antes de desplegar.
+4. Cambios de base de datos: scripts repetibles y numerados en `migraciones/` (existen 001 a 006; la 3.7 usa la **007**, la 3.9 la **008**, la 3.10 la **009**, la 3.13 la **010**, la 3.14 la **011**, la 3.12 la **012** y la 3.16 la **014**) y el mismo resultado en `schema.sql`. Aplicar la migración en Neon antes de desplegar.
 5. Probar en el navegador y reportar. Los documentos de defensa solo afirman lo que el código y `git log` demuestran.
 6. Saltos de línea: el repo muestra cientos de archivos "modificados" por CRLF/LF. Agregar el `.gitattributes` incluido en este paquete y hacer `git add --renormalize .` en un commit aparte (`chore:`) antes de seguir.
 
@@ -96,6 +100,7 @@ Las causas ya están localizadas en el código (ver `FALLOS_VERIFICADOS.md`, sec
 - Valor inicial de `max_platos_pedido` (sugerido 20) con la dueña.
 - Activar la Fase 3.15 en producción: crear el secreto `DATABASE_URL` en GitHub Actions, ejecutar el workflow de respaldo una vez, guardar la captura y crear el monitor externo sobre `/api/v1/salud`.
 - Si el error 500 al hacer pedidos en producción sigue ocurriendo: pedir el traceback de Render y la salida de `python manage.py verificar-bd` contra Neon antes de tocar código.
+- Aplicar `migraciones/014_liberar_y_modificar.sql` en Neon, fusionar `fase-3-16` a `main` y desplegar; el código nuevo llama a `fn_hay_cupo` con 5 argumentos y falla si la migración no está aplicada.
 - Dominio propio y plan de hosting definitivo (el plan gratuito de Render "duerme": la primera visita puede tardar o dar 503; abrir la página unos minutos antes de la demostración).
 - Qué significa exactamente "no permitir reservar el día anterior" cuando un día está cerrado (Fase 3.12): se asume que **sí** se puede reservar el domingo para el martes si el lunes está cerrado; lo que se bloquea es reservar y pedir PARA el lunes.
 

@@ -1,0 +1,157 @@
+<!--
+  Modal compartido para modificar una reserva aceptada (Fase 3.16).
+  Lo incluyen la pizarra y el detalle. El script es autónomo: no depende de
+  funciones propias de cada página, solo de Bootstrap y del meta csrf-token.
+-->
+<div class="modal fade" id="modalModificar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-1"></i>Modificar reserva</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2 small">
+                    Reserva <strong id="mod-codigo"></strong> de <strong id="mod-nombre"></strong>
+                </p>
+                <div class="alert alert-warning py-2 small d-none" id="mod-aviso"></div>
+
+                <div class="mb-2" id="mod-hora-contenedor">
+                    <label class="form-label fw-semibold small" for="mod-hora">Hora</label>
+                    <select id="mod-hora" class="form-select"></select>
+                    <div class="form-text small">Solo se puede cambiar mientras la reserva está confirmada.</div>
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small" for="mod-personas">Personas</label>
+                        <input type="number" id="mod-personas" class="form-control" min="1" step="1">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small" for="mod-duracion">Duración en mesa (min)</label>
+                        <input type="number" id="mod-duracion" class="form-control" min="15" max="480" step="5"
+                               placeholder="Automática">
+                    </div>
+                </div>
+                <div class="form-text small mb-2" id="mod-ayuda-duracion"></div>
+
+                <div class="mb-2">
+                    <label class="form-label small" for="mod-nota">Nota (opcional)</label>
+                    <textarea id="mod-nota" class="form-control" rows="2" maxlength="300"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" id="btn-guardar-modificacion" class="btn btn-primary fw-bold" data-requiere-conexion>
+                    Guardar cambios
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.modReservaActual = null;
+window.modAlGuardar = null;
+
+function modHora12(hhmm) {
+    if (!hhmm) return '';
+    const partes = hhmm.split(':');
+    let h = parseInt(partes[0], 10);
+    const m = partes[1] || '00';
+    const pm = h >= 12;
+    h = h % 12; if (h === 0) h = 12;
+    return h + ':' + m + (pm ? ' pm' : ' am');
+}
+
+function modAyudaDuracion() {
+    const reserva = window.modReservaActual;
+    if (!reserva) return;
+    const auto = reserva.duracion_automatica || reserva.duracion_min;
+    const ayuda = document.getElementById('mod-ayuda-duracion');
+    ayuda.textContent = auto
+        ? 'Automática: ' + auto + ' min según el tamaño del grupo. Déjala vacía para usarla.'
+        : 'Déjala vacía para usar la duración automática según el tamaño del grupo.';
+}
+
+function abrirModificarReserva(reserva, franjas, alGuardar) {
+    window.modReservaActual = reserva;
+    window.modAlGuardar = alGuardar || function () { window.location.reload(); };
+
+    document.getElementById('mod-codigo').textContent = reserva.codigo || '';
+    document.getElementById('mod-nombre').textContent = reserva.cliente_nombre || '';
+
+    const esLlego = reserva.estado === 'llego';
+    document.getElementById('mod-hora-contenedor').classList.toggle('d-none', esLlego);
+
+    const select = document.getElementById('mod-hora');
+    const opciones = (franjas && franjas.length ? franjas : [reserva.hora]).slice();
+    select.innerHTML = opciones.map(function (h) {
+        return '<option value="' + h + '">' + modHora12(h) +
+               (h === reserva.hora ? ' (actual)' : '') + '</option>';
+    }).join('');
+    select.value = reserva.hora;
+
+    document.getElementById('mod-personas').value = reserva.cantidad_personas;
+    document.getElementById('mod-duracion').value = reserva.duracion_manual_min || '';
+    document.getElementById('mod-nota').value = reserva.nota || '';
+    document.getElementById('mod-aviso').classList.add('d-none');
+    modAyudaDuracion();
+
+    new bootstrap.Modal(document.getElementById('modalModificar')).show();
+}
+
+async function guardarModificacion(forzar) {
+    const reserva = window.modReservaActual;
+    if (!reserva) return;
+
+    const cuerpo = {
+        cantidad_personas: document.getElementById('mod-personas').value,
+        duracion_min: document.getElementById('mod-duracion').value,
+        nota: document.getElementById('mod-nota').value,
+        forzar: !!forzar
+    };
+    if (reserva.estado === 'confirmada') {
+        cuerpo.hora = document.getElementById('mod-hora').value;
+    }
+
+    const token = document.querySelector('meta[name="csrf-token"]').content;
+    let respuesta;
+    try {
+        respuesta = await fetch('/api/v1/reservas/' + reserva.reserva_id + '/modificar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+            body: JSON.stringify(cuerpo)
+        });
+    } catch (e) {
+        const aviso = document.getElementById('mod-aviso');
+        aviso.textContent = 'Sin conexión con el servidor. No se guardó nada.';
+        aviso.classList.remove('d-none');
+        return;
+    }
+
+    const json = await respuesta.json();
+    if (json.ok) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('modalModificar'));
+        if (modal) modal.hide();
+        window.modAlGuardar(json.datos);
+        return;
+    }
+
+    const error = json.error || { mensaje: 'No se pudo guardar la modificación.' };
+    if (error.codigo === 'CUPO_NO_DISPONIBLE' && !forzar) {
+        if (confirm(error.mensaje + '\n\n¿Guardar de todas formas (quedará marcada como FORZADA)?')) {
+            return guardarModificacion(true);
+        }
+        return;
+    }
+    const aviso = document.getElementById('mod-aviso');
+    aviso.textContent = error.mensaje;
+    aviso.classList.remove('d-none');
+}
+
+document.getElementById('btn-guardar-modificacion').addEventListener('click', function () {
+    guardarModificacion(false);
+});
+document.getElementById('mod-personas').addEventListener('change', modAyudaDuracion);
+</script>

@@ -335,6 +335,51 @@ def no_llego_reserva(reserva_id):
         return _manejar_error_negocio(e)
 
 
+@api_bp.route("/reservas/<int:reserva_id>/liberar", methods=["POST"])
+@requiere_rol("admin", "empleado")
+def liberar_reserva(reserva_id):
+    """Libera la mesa de una reserva aceptada (Fase 3.16).
+
+    - confirmada -> cancelada (motivo opcional; por defecto "Liberada por el staff").
+    - llego -> finalizada (el grupo ya se fue; libera el cupo al instante).
+    """
+    from app.auth.usuario import obtener_usuario_actual
+    usuario = obtener_usuario_actual()
+    datos = request.get_json(silent=True) or {}
+    try:
+        resultado = servicio_reservas.liberar_reserva(
+            reserva_id,
+            motivo=datos.get("motivo"),
+            personal_id=usuario.id if usuario else None,
+        )
+        return respuesta_ok(_serializar_reserva(resultado))
+    except Exception as e:
+        return _manejar_error_negocio(e)
+
+
+@api_bp.route("/reservas/<int:reserva_id>/modificar", methods=["POST"])
+@requiere_rol("admin", "empleado")
+def modificar_reserva(reserva_id):
+    """Modifica una reserva aceptada: hora (solo confirmada), personas, duración y nota.
+
+    Si el cambio no cabe responde 409 CUPO_NO_DISPONIBLE para que la pizarra
+    ofrezca forzar (igual que confirmar). Con forzar=true queda excede_cupo=TRUE.
+    """
+    from app.auth.usuario import obtener_usuario_actual
+    usuario = obtener_usuario_actual()
+    datos = request.get_json(silent=True) or {}
+    try:
+        resultado = servicio_reservas.modificar_reserva(
+            reserva_id,
+            datos,
+            forzar=bool(datos.get("forzar")),
+            personal_id=usuario.id if usuario else None,
+        )
+        return respuesta_ok(_serializar_reserva(resultado))
+    except Exception as e:
+        return _manejar_error_negocio(e)
+
+
 @api_bp.route("/reservas/<int:reserva_id>/cambiar-hora", methods=["POST"])
 @requiere_rol("admin", "empleado")
 def cambiar_hora_reserva(reserva_id):

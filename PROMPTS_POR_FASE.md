@@ -545,6 +545,73 @@ Haz:
 Criterio de terminado: existe un respaldo generado por el script, el cron configurado se ejecutó al menos una vez y el plan de monitoreo está escrito. Presenta el plan antes de programar.
 ```
 
+## Fase 3.16 – Liberar mesa y modificar una reserva (rama `fase-3-16`; migración 014)
+> **EJECUTADA (07/12/2026) con 261 pruebas en verde.** Ajustes posteriores de la migración 014 en
+> `FASE_3_16_AJUSTES.md`. Se deja el prompt como registro de lo que se pidió.
+```
+Contexto: AGENTS.md secciones 7, 8 y 14 (TDD obligatorio, migraciones repetibles y numeradas), ESTADO_ACTUAL.md y FASE_3_16_LIBERAR_Y_MODIFICAR.md (hechos verificados y decisiones). No tocar fases cerradas fuera de lo pedido. Presenta el plan antes de programar y muestra salida roja y verde de cada prueba.
+
+Objetivo: (A) el staff puede liberar la mesa de una reserva aceptada con un botón rojo "Liberar"; (B) el staff puede modificar una sola reserva aceptada (hora, personas, duración en mesa y nota), por ejemplo extender de 1 h 30 a 2 h a un grupo de 8.
+
+Haz, en este orden:
+
+1. Migración 014_liberar_y_modificar.sql (repetible) y el mismo cambio en schema.sql. El orden dentro de la migración importa:
+   a. ALTER TABLE reserva ADD COLUMN IF NOT EXISTS duracion_manual_min SMALLINT NULL, con CHECK (duracion_manual_min IS NULL OR (duracion_manual_min BETWEEN 15 AND 480 AND duracion_manual_min % 5 = 0)). La restricción debe ser repetible (verificar en pg_constraint antes de crearla).
+   b. Reemplazar la restricción de estado de reserva para agregar 'finalizada' (pendiente, confirmada, rechazada, cancelada, llego, no_llego, finalizada). Dejar el CHECK en línea de schema.sql actualizado. El índice ux_reserva_cliente_fecha_hora no cambia.
+   c. Cambiar fn_carga_dia: en el CTE "activas", el fin de cada reserva es (fecha + hora) + make_interval(mins => COALESCE(r.duracion_manual_min, fn_duracion_estadia(r.cantidad_personas))). Va DESPUÉS de crear la columna.
+   d. Cambiar fn_hay_cupo para aceptar un quinto parámetro opcional p_duracion INT DEFAULT NULL y usar COALESCE(p_duracion, fn_duracion_estadia(p_personas)). Ejecutar antes DROP FUNCTION IF EXISTS fn_hay_cupo(DATE, TIME, INT, INT); para evitar ambigüedad. Las llamadas con 4 argumentos deben seguir funcionando.
+   e. Probar la migración dos veces seguidas en la base local y revisar que `python manage.py verificar-bd` siga dando "Todo listo" (actualizarlo si revisa columnas o funciones).
+
+2. ReservaDAO (app/dao/reserva_dao.py): reemplazar fn_duracion_estadia(r.cantidad_personas) por COALESCE(r.duracion_manual_min, fn_duracion_estadia(r.cantidad_personas)) en las cuatro consultas de listado y en liberar_confirmadas_vencidas. Devolver duracion_manual_min en los listados y en buscar_por_id. hay_cupo recibe duracion=None y lo pasa como quinto parámetro. Método nuevo para modificar (hora, cantidad_personas, duracion_manual_min, nota, excede_cupo, actualizado_en).
+
+3. Servicio (app/servicios/reservas.py):
+   - TRANSICIONES_VALIDAS: agregar "llego": {"finalizada"}.
+   - liberar_reserva(reserva_id, motivo=None, personal_id=None): si está "confirmada" pasa a "cancelada" con el motivo (por defecto "Liberada por el staff"); si está "llego" pasa a "finalizada"; cualquier otro estado lanza ValueError claro. Registrar en el log estructurado.
+   - modificar_reserva(reserva_id, datos, forzar=False, personal_id=None): solo "confirmada" o "llego". Campos opcionales: hora (solo si confirmada), cantidad_personas, duracion_min (vacío, 0 o null = automática) y nota (máximo 300). Al menos un cambio real ("No hay cambios que guardar"). Si cambia hora, reutilizar las validaciones de cambiar_hora. Si cambia hora, personas o duración, verificar hay_cupo EXCLUYENDO la propia reserva y con la duración efectiva; sin cupo y sin forzar, CupoNoDisponible; con forzar, guardar y marcar excede_cupo = TRUE.
+   - cambiar_hora y confirmar siguen igual.
+
+4. API (app/api/routes.py), roles admin y empleado, CSRF como el resto:
+   - POST /api/v1/reservas/<id>/liberar con JSON opcional {motivo}.
+   - POST /api/v1/reservas/<id>/modificar con JSON {hora?, cantidad_personas?, duracion_min?, nota?, forzar?}. CUPO_NO_DISPONIBLE debe llegar igual que en confirmar para que la pizarra ofrezca forzar.
+   - _serializar_reserva y los datos de la pizarra incluyen duracion_manual_min y duracion_min.
+
+5. Pizarra (app/templates/reservas/pizarra.html):
+   a. En menuContacto, para confirmada y llego: reemplazar "Cancelar reserva" por "Liberar" (dropdown-item text-danger) con onclick="liberarMesa(id)". Agregar antes "Modificar" con onclick="abrirModificar(id)". "Cambiar hora" se queda para confirmada. Las pendientes no muestran ninguno.
+   b. liberarMesa(id): confirm() según el estado y prompt de motivo opcional si está confirmada; llama a /liberar y refresca. NO reutilizar liberar(id), que ya existe para "No llegó".
+   c. Modal "Modificar reserva": código y nombre de solo lectura; hora (solo confirmada); personas; duración en mesa en pasos de 5 con ayuda "Automática: X min según el tamaño del grupo"; nota. Si el error es CUPO_NO_DISPONIBLE, confirm() para reintentar con forzar.
+   d. Pulsación larga de 600 ms sobre la tarjeta de una reserva confirmada o llego abre abrirModificar(id). Cancelar si el dedo se mueve más de 10 px, si se suelta antes o si el toque empezó sobre un enlace o botón. Evitar seleccionar texto.
+   e. Si duracion_manual_min no es nulo, mostrar una marca discreta ("⏱ 2 h").
+
+6. Detalle (app/templates/reservas/detalle.html): para confirmada y llego agregar "Liberar" y "Modificar" (mismo modal; extraerlo a una plantilla parcial incluida desde la pizarra y el detalle).
+
+7. Seguimiento del cliente (app/templates/publico/reserva_estado.html): agregar el caso 'finalizada' con un texto breve de agradecimiento. Grep de 'llego' en app/ para revisar que nada más se rompa.
+
+8. Pruebas (rojo primero, en tests/test_fase3_16.py y en tests/unidad/ con DAO falso):
+   - Liberar confirmada → cancelada con motivo por defecto y con motivo escrito.
+   - Liberar llego → finalizada y el cupo queda libre en fn_carga_dia.
+   - Liberar pendiente, rechazada, cancelada, no_llego o finalizada → error claro.
+   - Duración manual: 8 personas a las 13:00 con 120 min ocupa hasta las 15:00; con 90 min no ocupa la franja de 14:30. Reducir a 30 min libera las posteriores; vaciar vuelve a NULL.
+   - Duración inválida (7, 10, 14, 500, texto) rechazada.
+   - Modificar personas que supera el cupo: sin forzar 409 CUPO_NO_DISPONIBLE; con forzar marca excede_cupo.
+   - Modificar hora de una confirmada correcta; hora duplicada rechazada; hora de una llego rechazada; pendiente rechazada; sin cambios rechazada; nota de más de 300 rechazada.
+   - liberar_confirmadas_vencidas respeta la duración manual.
+   - fn_hay_cupo con cuatro argumentos sigue funcionando y con cinco usa la duración dada.
+   - API: sin sesión 401; rol empleado funciona; CSRF faltante rechazado.
+   - HTML: la pizarra ya no contiene "Cancelar reserva" y sí "Liberar" y "Modificar".
+   - Toda la suite anterior sigue en verde.
+
+9. Documentación: schema.sql, DICCIONARIO_BASE_DE_DATOS.md, AGENTS.md secciones 7 y 14.10, ESTADO_ACTUAL.md, MANUAL_TECNICO.md, PROMPTS_POR_FASE.md, PROBAR MANUAL.md y el conteo de pruebas en todos los .md que lo mencionen.
+
+Criterio de terminado (probar en el navegador, no solo con pruebas):
+- Reserva de 8 personas confirmada a las 13:00: "Llegó"; en "Modificar" poner 120 min; la pizarra la muestra hasta las 15:00 y /reservar marca ocupadas las franjas hasta esa hora.
+- "Liberar": la reserva desaparece de la pizarra, las franjas se liberan y la web vuelve a aceptar reservas en esas horas.
+- Confirmada: "Modificar" cambia hora y personas; si no hay cupo avisa y deja forzar; "Liberar" la deja cancelada.
+- Una pendiente no muestra "Liberar" ni "Modificar".
+- Pulsación larga sobre una reserva aceptada abre "Modificar" sin seleccionar texto.
+- El menú ⋮ de una reserva aceptada ya no dice "Cancelar reserva".
+Reporta archivos tocados, salida de la suite y el comando exacto para aplicar la migración 014 en Neon.
+```
+
 ## Fase 4 – Cierre de la entrega (versión recortada del 01/12/2026)
 ```
 Contexto: AGENTS.md y ESTADO_ACTUAL.md. Fases 3.7 a 3.9 (y las que se hayan alcanzado) integradas. Esta es la Fase 4. NO se implementan notificaciones automáticas ni impresión automática desde el servidor (trabajo futuro).

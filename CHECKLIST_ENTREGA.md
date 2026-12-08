@@ -45,8 +45,8 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 - [x] `INFORME_FINAL.md` creado.
 - [x] `MANUAL_TECNICO.md` con respaldo, restauración, salud y monitoreo.
 - [x] `README.md` con instalación, migraciones, pruebas y comandos.
-- [x] `DEFENSA_RUBRICA.md` actualizado a 14 tablas, 28 plantillas y 206 pruebas.
-- [x] `GUION_EXPOSICION.md` actualizado a 14 tablas y 28 plantillas.
+- [x] `DEFENSA_RUBRICA.md` actualizado a 14 tablas, 29 plantillas y 261 pruebas.
+- [x] `GUION_EXPOSICION.md` actualizado a 14 tablas y 29 plantillas.
 - [x] `ESTADO_ACTUAL.md` actualizado con las migraciones aplicadas en Neon.
 - [x] `FALLOS_VERIFICADOS.md` actualizado al 06/12/2026.
 - [ ] Manual de usuario final revisado y exportado a PDF/Word si corresponde.
@@ -56,6 +56,7 @@ Marca cada punto solo cuando exista una prueba real. Los que están en blanco se
 ## 5. Cierre técnico
 
 - [x] Suite completa en verde en `main` tras integrar la fase 3.12: 206 pruebas.
+- [ ] Rama `fase-3-16` fusionada a `main` y migración 014 aplicada en Neon: 261 pruebas en verde.
 - [x] Árbol de trabajo limpio antes de la entrega.
 - [x] `main` integrado con las fases 3.13, 3.14 y 3.15.
 - [x] Confirmar que no se subieron `.env`, `.venv/`, `__pycache__/` ni `respaldos/`.

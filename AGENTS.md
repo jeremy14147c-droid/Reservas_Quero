@@ -108,12 +108,15 @@ quero/
 - Las cuentas del staff las crea el admin. Verificar el rol en el servidor en TODA ruta de `/staff` y `/admin`.
 
 ## 7. Reglas de negocio – Reservas
-- Estados: `pendiente` → `confirmada` | `rechazada` | `cancelada`; `confirmada` → `llego` | `no_llego` | `cancelada`.
+- Estados: `pendiente` → `confirmada` | `rechazada` | `cancelada`; `confirmada` → `llego` | `no_llego` | `cancelada`; `llego` → `finalizada`.
   Los estados finales no cambian. Rechazar una reserva NO exige motivo (opcional) y hay "Rechazar todas" para las pendientes del día (solo pendientes, una confirmación con el conteo).
 - Reserva pedida por la web nace `pendiente` (NO cuenta para la capacidad). Reserva creada por el staff nace `confirmada`.
 - Capacidad: cuentan solo `confirmada` y `llego`. **Cada reserva ocupa mesa un tiempo que depende de su tamaño**:
   de 1 a 3 personas `duracion_1_3_min` (30), de 4 a 7 `duracion_4_7_min` (60), de 8 en adelante `duracion_8_mas_min` (90),
   todos en `config_local`. La duración sale de la función SQL `fn_duracion_estadia(personas)`; no recalcular en Python.
+  **Duración manual (Fase 3.16):** el staff puede fijar una duración distinta para UNA sola reserva en `reserva.duracion_manual_min`
+  (NULL = automática; válidos múltiplos de 5 entre 15 y 480). `fn_carga_dia`, `fn_hay_cupo` y el vencimiento usan
+  `COALESCE(duracion_manual_min, fn_duracion_estadia(personas))`; no recalcularlo en Python.
   Mesas requeridas = personas / `personas_por_mesa`, redondeado hacia arriba (un grupo de 2 usa una mesa entera).
   Usar las funciones `fn_carga_dia` y `fn_hay_cupo` de `schema.sql`; no reimplementar esa lógica en Python.
 - `porcentaje_reservable` limita cuánto del local pueden ocupar las reservas (el resto queda para walk-in). NULL = 100 %.
@@ -127,8 +130,15 @@ quero/
   validar con `fn_hay_cupo(..., p_excluir_reserva => id)`; advertir pero permitir forzar (y marcar `excede_cupo` si se fuerza).
   **Se permite aunque ya haya pasado la tolerancia**, mientras la reserva siga `confirmada`.
 - **Tolerancia:** si una reserva sigue `confirmada` pasada `hora + tolerancia_min`, resaltarla en rojo. Es solo una alerta: no cambia su estado sola ni impide ninguna acción.
-  El staff decide, desde esa misma tarjeta: **liberar** (marcar `no_llego`, que libera el cupo) o **cambiar la hora** si el cliente avisa que quiere otra.
+  El staff decide, desde esa misma tarjeta: **liberar** (botón rojo) o **cambiar la hora** si el cliente avisa que quiere otra.
   `no_llego` es final: si el cliente aparece después, el staff crea una reserva nueva (el índice único ignora las `no_llego`).
+- **Liberar mesa (Fase 3.16):** botón rojo "Liberar" en el menú ⋮ y en el detalle, solo para reservas aceptadas.
+  Sobre `confirmada` la deja `cancelada` (motivo opcional; por defecto "Liberada por el staff"); sobre `llego` la deja en el estado final `finalizada`
+  ("el grupo ya se fue"). Ambos liberan el cupo al instante porque `fn_carga_dia` solo cuenta `confirmada` y `llego`. No se puede liberar una pendiente ni un estado final.
+- **Modificar una reserva (Fase 3.16):** "Modificar" (menú ⋮, detalle o pulsación larga de 600 ms) solo en `confirmada` y `llego`.
+  En `confirmada` se cambia hora, personas, duración manual y nota; en `llego` todo menos la hora (el grupo ya está sentado).
+  Nombre y teléfono NO se editan (son la identidad del cliente). Exige al menos un cambio real. Si el cambio afecta la ocupación se verifica el cupo
+  excluyendo la propia reserva y con la duración efectiva; si no cabe, avisa y el staff puede forzar (`excede_cupo = TRUE`).
 - Validaciones públicas: fecha entre hoy y hoy + `dias_max_anticipacion`; hora dentro del horario; personas ≥ 1 y ≤ `config_local.max_personas_reserva` (15 por defecto, editable; el staff no tiene tope; para grupos mayores el cliente ve el contacto del local por WhatsApp `wa.me` o teléfono);
   teléfono de 9 dígitos que empiece en 9 (obligatorio); correo opcional; consentimiento de datos obligatorio.
   **No se pide documento de identidad (DNI, CE ni pasaporte):** es un dato personal sin uso en el MVP.
@@ -153,7 +163,8 @@ quero/
 - **Pizarra del staff:** para HOY se muestran por defecto solo las franjas cuyo fin es posterior a la hora actual y las reservas que aún ocupan mesa;
   un interruptor "Ver horas anteriores" muestra el día completo. Los demás días se ven completos.
 - **Vencimiento automático** (única excepción al principio 2.1): `liberar_reservas_vencidas(ahora)` cierra (a) las `pendiente` cuya hora ya pasó → `rechazada`
-  con motivo "Vencida: nadie la atendió a tiempo"; (b) las `confirmada` cuya ocupación de mesa terminó (hora + `fn_duracion_estadia`) → `no_llego` con motivo
+  con motivo "Vencida: nadie la atendió a tiempo"; (b) las `confirmada` cuya ocupación de mesa terminó (hora + duración efectiva,
+  `COALESCE(duracion_manual_min, fn_duracion_estadia)`) → `no_llego` con motivo
   "Automático: no se registró la llegada". Las `llego` no cambian. Se ejecuta de forma perezosa (al consultar la pizarra, el semáforo público y la API del día)
   y con `python manage.py liberar-vencidas`; no hay hilos ni tareas de fondo. Es idempotente y deja `actualizado_en` y el motivo con ese prefijo.
 - **Margen de vencimiento (04/12/2026):** una `pendiente` se rechaza solo cuando `hora + config_local.margen_vencimiento_min` (15 min por defecto, editable en Configuración) ya pasó; el staff puede confirmarla dentro de ese margen. Las pendientes se listan por `creado_en` (quien llegó primero) y la pizarra avisa si hay pendientes en otros días.
@@ -283,7 +294,7 @@ recepción de reservas por WhatsApp, modo sin conexión, cuentas de cliente y ap
    (Pull Request en GitHub o merge con mensaje claro). Nunca versionar `.venv/`, `.env`, `__pycache__/` ni `.vscode/`.
 9. **Honestidad en los documentos de defensa** (`DEFENSA_RUBRICA.md`, `GUION_EXPOSICION.md`, `GUIA_ENTENDER_EL_PROYECTO.md`): solo se afirma lo que el código y `git log` pueden demostrar.
    Al terminar cada fase, revisa que esos documentos sigan siendo ciertos (conteo de pruebas, carpetas, líneas citadas).
-10. **Migraciones numeradas:** 001 a 006 existen; 007 = comprobante (3.7), 008 = máx. personas (3.9), 009 = sin reserva (3.10), 010 = margen de vencimiento (3.13), 011 = tope de platos (3.14), 012 = días cerrados (3.12). Toda migración se aplica también en Neon antes de desplegar.
+10. **Migraciones numeradas:** 001 a 006 existen; 007 = comprobante (3.7), 008 = máx. personas (3.9), 009 = sin reserva (3.10), 010 = margen de vencimiento (3.13), 011 = tope de platos (3.14), 012 = días cerrados (3.12), 014 = liberar y modificar reserva (3.16; la 013 se usó para días abiertos en la rama de la 3.12). Toda migración se aplica también en Neon antes de desplegar.
 11. **Saltos de línea:** el repo tiene un `.gitattributes`; no hacer commits que solo cambien CRLF/LF.
 
 ## 15. Ronda de cierre (04/12/2026)

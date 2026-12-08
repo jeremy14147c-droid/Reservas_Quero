@@ -1,11 +1,13 @@
 """Servicio de negocio para las reservas (toda la lógica vive aquí, no en las rutas).
 Reglas de AGENTS.md sección 7:
-- Estados: pendiente -> confirmada | rechazada | cancelada ; confirmada -> llego | no_llego | cancelada.
-  Los estados finales no cambian.
+- Estados: pendiente -> confirmada | rechazada | cancelada ; confirmada -> llego | no_llego | cancelada ;
+  llego -> finalizada. Los estados finales no cambian.
 - La web usa fn_hay_cupo como filtro DURO (la hora llena no se puede enviar).
 - El staff NUNCA queda bloqueado por el cupo: se advierte y puede forzar (excede_cupo = TRUE).
 - Tolerancia: es solo una alerta visual; el staff decide liberar o cambiar la hora.
 - Lo calculado (carga del día, niveles) sale de las funciones SQL a través del DAO, no de Python.
+- Fase 3.16: el staff puede liberar una mesa (confirmada -> cancelada, llego -> finalizada)
+  y modificar una reserva aceptada (hora, personas, duración manual y nota).
 
 Excepciones que las rutas traducen a mensajes claros (nunca 500):
 - ValueError (o CupoNoDisponible, que hereda de él): validación de datos o de negocio.
@@ -35,7 +37,13 @@ logger = logging.getLogger(__name__)
 TRANSICIONES_VALIDAS = {
     "pendiente": {"confirmada", "rechazada", "cancelada"},
     "confirmada": {"llego", "no_llego", "cancelada"},
+    "llego": {"finalizada"},
 }
+
+# Duración manual en mesa (Fase 3.16): múltiplos de 5 entre 15 y 480 minutos.
+DURACION_MANUAL_MIN = 15
+DURACION_MANUAL_MAX = 480
+MOTIVO_LIBERAR_POR_DEFECTO = "Liberada por el staff"
 
 
 class CupoNoDisponible(ValueError):
@@ -118,6 +126,39 @@ def _a_hora(valor):
         return None
 
 
+def validar_duracion_manual(valor):
+    """Duración manual en mesa (Fase 3.16).
+
+    - None, "" o 0 significan "volver a la duración automática" y devuelven None.
+    - Solo se aceptan enteros múltiplos de 5 entre 15 y 480 minutos.
+    """
+    if valor is None:
+        return None
+    if isinstance(valor, bool):
+        raise ValueError("La duración debe ser un número entero de minutos (múltiplo de 5).")
+    if isinstance(valor, str):
+        valor = valor.strip()
+        if valor == "":
+            return None
+    if isinstance(valor, float):
+        if not valor.is_integer():
+            raise ValueError("La duración debe ser un número entero de minutos (múltiplo de 5).")
+        valor = int(valor)
+    try:
+        duracion = int(valor)
+    except (TypeError, ValueError):
+        raise ValueError("La duración debe ser un número entero de minutos (múltiplo de 5).")
+    if duracion == 0:
+        return None
+    if (duracion < DURACION_MANUAL_MIN or duracion > DURACION_MANUAL_MAX
+            or duracion % 5 != 0):
+        raise ValueError(
+            f"La duración debe ser un múltiplo de 5 entre {DURACION_MANUAL_MIN} "
+            f"y {DURACION_MANUAL_MAX} minutos."
+        )
+    return duracion
+
+
 def franja_reservable(fecha, hora_inicio, minutos_franja, ahora, canal="web", anticipacion_min=30):
     """Regla pura sin base de datos que determina si una franja es reservable.
     - Días futuros: siempre reservable (True, None).
@@ -160,10 +201,17 @@ def franja_reservable(fecha, hora_inicio, minutos_franja, ahora, canal="web", an
 
 # ---------------------------------------------------------------- cupo (funciones SQL)
 
-def hay_cupo(fecha, hora, personas, excluir_reserva=None, dao=None):
-    """Consulta directo a fn_hay_cupo de schema.sql a través del DAO."""
+def hay_cupo(fecha, hora, personas, excluir_reserva=None, duracion=None, dao=None):
+    """Consulta directo a fn_hay_cupo de schema.sql a través del DAO.
+
+    `duracion=None` usa la duración automática por tamaño del grupo. Un entero
+    (Fase 3.16) usa la duración efectiva de la reserva que se crea o modifica.
+    """
     dao = dao or reserva_dao_default
-    return dao.hay_cupo(fecha, hora, personas, excluir_reserva)
+    if duracion is None:
+        # Llamada clásica de 4 argumentos (compatibilidad con la web y con DAOs de prueba).
+        return dao.hay_cupo(fecha, hora, personas, excluir_reserva)
+    return dao.hay_cupo(fecha, hora, personas, excluir_reserva, duracion)
 
 
 def carga_dia(fecha, excluir_reserva=None, dao=None):
@@ -540,6 +588,39 @@ def marcar_no_llego(reserva_id, dao=None):
     return transicion_reserva(reserva_id, "no_llego", dao=dao)
 
 
+def liberar_reserva(reserva_id, motivo=None, personal_id=None, dao=None):
+    """Libera la mesa de una reserva aceptada (Fase 3.16).
+
+    - `confirmada` -> `cancelada` (motivo por defecto "Liberada por el staff").
+    - `llego` -> `finalizada` (el grupo ya se fue; libera el cupo al instante).
+    Cualquier otro estado lanza un error claro: no se libera lo que no ocupa mesa.
+    """
+    dao = dao or reserva_dao_default
+    reserva = dao.buscar_por_id(reserva_id)
+    if not reserva:
+        raise ValueError("La reserva no existe.")
+
+    estado_actual = reserva["estado"]
+    if estado_actual == "confirmada":
+        motivo_txt = (motivo or "").strip() or MOTIVO_LIBERAR_POR_DEFECTO
+        resultado = transicion_reserva(reserva_id, "cancelada", motivo=motivo_txt, dao=dao)
+    elif estado_actual == "llego":
+        resultado = transicion_reserva(reserva_id, "finalizada", dao=dao)
+    else:
+        raise ValueError(
+            "Solo se puede liberar una reserva confirmada o con el cliente ya llegado. "
+            f"Esta reserva está '{estado_actual}'."
+        )
+
+    logger.info(
+        "reserva liberada codigo=%s estado_anterior=%s personal_id=%s",
+        reserva.get("codigo"),
+        estado_actual,
+        personal_id,
+    )
+    return resultado
+
+
 # ---------------------------------------------------------------- cambiar hora
 
 def cambiar_hora(reserva_id, nueva_hora_str, forzar=False, ahora=None, dao=None, config_dao=None, personal_id=None):
@@ -572,7 +653,9 @@ def cambiar_hora(reserva_id, nueva_hora_str, forzar=False, ahora=None, dao=None,
     _rechazo_por_reserva_duplicada(reserva["cliente_id"], reserva["fecha"], nueva_hora, dao=dao)
 
     forzado = False
-    if not hay_cupo(reserva["fecha"], nueva_hora, reserva["cantidad_personas"], excluir_reserva=reserva_id, dao=dao):
+    if not hay_cupo(reserva["fecha"], nueva_hora, reserva["cantidad_personas"],
+                    excluir_reserva=reserva_id, duracion=reserva.get("duracion_manual_min"),
+                    dao=dao):
         if not forzar:
             raise CupoNoDisponible(
                 f"ATENCIÓN: mover la reserva a las {_hora_txt(nueva_hora)} supera el cupo. "
@@ -592,6 +675,140 @@ def cambiar_hora(reserva_id, nueva_hora_str, forzar=False, ahora=None, dao=None,
             reserva.get("codigo"),
             personal_id,
         )
+    return resultado
+
+
+def modificar_reserva(reserva_id, datos, forzar=False, personal_id=None, ahora=None,
+                      dao=None, config_dao=None):
+    """Modifica una reserva aceptada (Fase 3.16).
+
+    Estados permitidos: `confirmada` y `llego`.
+    - En `confirmada` se puede cambiar hora, personas, duración en mesa y nota.
+    - En `llego` solo personas, duración y nota (la hora no: el grupo ya está sentado).
+    - `duracion_min` vacío, 0 o None vuelve a la duración automática.
+    - Si el cambio afecta la ocupación, se verifica el cupo excluyendo la propia
+      reserva y con la duración efectiva; el staff puede forzar (excede_cupo = TRUE).
+    """
+    dao = dao or reserva_dao_default
+    config_dao = config_dao or config_dao_default
+    ahora = ahora or ahora_local()
+    datos = datos or {}
+
+    reserva = dao.buscar_por_id(reserva_id)
+    if not reserva:
+        raise ValueError("La reserva no existe.")
+    estado = reserva["estado"]
+    if estado not in ("confirmada", "llego"):
+        raise ValueError(
+            "Solo se puede modificar una reserva confirmada o con el cliente ya llegado. "
+            f"Esta reserva está '{estado}'."
+        )
+
+    hora_actual = reserva["hora"]
+    hora_actual = hora_actual if isinstance(hora_actual, time) else _a_hora(hora_actual)
+    personas_actual = reserva["cantidad_personas"]
+    duracion_actual = reserva.get("duracion_manual_min")
+    nota_actual = (reserva.get("nota") or "").strip() or None
+
+    # ---------------- hora (solo si la reserva sigue confirmada) ----------------
+    nueva_hora = hora_actual
+    hora_solicitada = datos.get("hora")
+    if hora_solicitada not in (None, ""):
+        hora_parseada = _a_hora(hora_solicitada)
+        if hora_parseada is None:
+            raise ValueError("La hora tiene un formato inválido.")
+        if hora_parseada != hora_actual:
+            if estado != "confirmada":
+                raise ValueError(
+                    "La hora no se puede cambiar cuando el cliente ya llegó. "
+                    "Solo puedes modificar personas, duración y nota."
+                )
+            nueva_hora = validar_hora_en_franjas(
+                reserva["fecha"], hora_solicitada, dao=dao, config_dao=config_dao
+            )
+            config = obtener_config(config_dao)
+            franja_min = config.get("franja_min", 30)
+            reservable, motivo_reservable = franja_reservable(
+                reserva["fecha"], nueva_hora, franja_min, ahora, canal="staff"
+            )
+            if not reservable:
+                raise ValueError(motivo_reservable)
+            _rechazo_por_reserva_duplicada(
+                reserva["cliente_id"], reserva["fecha"], nueva_hora, dao=dao
+            )
+
+    # ---------------- personas ----------------
+    if datos.get("cantidad_personas") not in (None, ""):
+        personas_nuevas = validar_personas(datos.get("cantidad_personas"), config_dao=config_dao)
+    else:
+        personas_nuevas = personas_actual
+
+    # ---------------- duración manual ----------------
+    if "duracion_min" in datos:
+        duracion_nueva = validar_duracion_manual(datos.get("duracion_min"))
+    else:
+        duracion_nueva = duracion_actual
+
+    # ---------------- nota ----------------
+    if "nota" in datos:
+        nota_nueva = (datos.get("nota") or "").strip() or None
+        if nota_nueva and len(nota_nueva) > 300:
+            raise ValueError("La nota es demasiado larga (máximo 300 caracteres).")
+    else:
+        nota_nueva = nota_actual
+
+    # ---------------- ¿hay cambios reales? ----------------
+    if (nueva_hora == hora_actual and personas_nuevas == personas_actual
+            and duracion_nueva == duracion_actual and nota_nueva == nota_actual):
+        raise ValueError("No hay cambios que guardar.")
+
+    # ---------------- cupo (solo si cambia la ocupación) ----------------
+    cambia_ocupacion = (
+        nueva_hora != hora_actual
+        or personas_nuevas != personas_actual
+        or duracion_nueva != duracion_actual
+    )
+    excede_cupo = None
+    if cambia_ocupacion:
+        duracion_efectiva = duracion_nueva
+        if duracion_efectiva is None:
+            duracion_efectiva = dao.obtener_duracion_estadia(personas_nuevas)
+        if not hay_cupo(
+            reserva["fecha"], nueva_hora, personas_nuevas,
+            excluir_reserva=reserva_id, duracion=duracion_efectiva, dao=dao,
+        ):
+            if not forzar:
+                raise CupoNoDisponible(
+                    f"ATENCIÓN: la modificación supera el cupo a las {_hora_txt(nueva_hora)}. "
+                    "Puedes forzarla si la dueña lo autoriza; quedará marcada como FORZADA."
+                )
+            excede_cupo = True
+        else:
+            excede_cupo = False
+
+    resultado = dao.modificar(
+        reserva_id,
+        hora=nueva_hora,
+        hora_anterior=reserva["hora"] if nueva_hora != hora_actual else None,
+        cantidad_personas=personas_nuevas,
+        duracion_manual_min=duracion_nueva,
+        nota=nota_nueva,
+        excede_cupo=excede_cupo,
+    )
+    if excede_cupo:
+        logger.warning(
+            "reserva forzada con excede_cupo=True codigo=%s personal_id=%s",
+            reserva.get("codigo"),
+            personal_id,
+        )
+    logger.info(
+        "reserva modificada codigo=%s personal_id=%s hora=%s personas=%s duracion_manual_min=%s",
+        reserva.get("codigo"),
+        personal_id,
+        nueva_hora.strftime("%H:%M") if nueva_hora else None,
+        personas_nuevas,
+        duracion_nueva,
+    )
     return resultado
 
 

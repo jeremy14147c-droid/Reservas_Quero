@@ -1,6 +1,6 @@
 # Manual técnico – Quero Gastrobar
 
-> Actualizado el 05/12/2026. Este documento describe **solo lo que está en el
+> Actualizado el 07/12/2026. Este documento describe **solo lo que está en el
 > repositorio y se puede ejecutar**. Lo que todavía depende de una acción del
 > equipo (activar un secreto, crear el monitor externo o tomar una captura) se
 > marca expresamente como **pendiente de activación**.
@@ -255,3 +255,59 @@ versionado y recomendado es GitHub Actions con artefactos.
 Todo lo marcado como pendiente requiere una cuenta o un secreto fuera del
 repositorio; no se declara como “verificado en producción” hasta que exista la
 captura correspondiente.
+
+## 7. Liberar mesa y modificar una reserva (Fase 3.16)
+
+Esta fase cerró un hueco real: una reserva con el cliente ya sentado (`llego`)
+no tenía forma de liberar la mesa antes de que terminara su duración automática.
+Se implementó con TDD: primero las pruebas en rojo (`tests/unidad/test_fase3_16_servicios.py`
+y `tests/test_fase3_16.py`), luego el código mínimo y después el refactor.
+
+### 7.1 Base de datos (migración 014, repetible)
+
+| Cambio | Detalle |
+|---|---|
+| `reserva.duracion_manual_min` | `SMALLINT NULL` con CHECK: NULL o múltiplo de 5 entre 15 y 480. NULL = automática por tamaño del grupo. |
+| Estado `finalizada` | Se agregó al CHECK de `reserva.estado`. Libera el cupo al instante porque `fn_carga_dia` solo cuenta `confirmada` y `llego`. |
+| `fn_carga_dia` | El fin de cada reserva es `(fecha + hora) + COALESCE(duracion_manual_min, fn_duracion_estadia(personas))`. |
+| `fn_hay_cupo` | Quinto parámetro opcional `p_duracion`; se elimina antes la versión de 4 argumentos para evitar ambigüedad. |
+
+La migración se ejecutó dos veces seguidas en la base local y `python manage.py verificar-bd`
+(respuesta **"Todo listo"**) comprueba la columna nueva. **En Neon está pendiente de aplicar**;
+el código nuevo llama a `fn_hay_cupo` con 5 argumentos y falla si la migración no está.
+
+**Corrección del 07/12/2026 (migración 014).** La primera versión borraba toda restricción
+de `reserva` cuya definición mencionara `estado` y `pendiente`, y eso incluía
+`ck_reserva_forzar_solo_staff`: una base migrada dejaba que la web forzara el cupo. Ahora el
+bucle solo borra el CHECK de estados (busca `no_llego`) y la migración **repara** esa restricción
+si no existe, así que volver a ejecutarla arregla cualquier base dañada. Además, `schema.sql`
+nombra la restricción de duración `ck_reserva_duracion_manual_min`, igual que la migración.
+Una prueba nueva (`test_migracion_014_es_repetible_y_no_borra_ck_reserva_forzar_solo_staff`)
+simula la base dañada, aplica la migración dos veces y comprueba las restricciones, que la web
+sigue sin poder forzar el cupo y que solo queda la versión de 5 argumentos de `fn_hay_cupo`.
+
+### 7.2 Capas
+
+- **Servicio** (`app/servicios/reservas.py`): `liberar_reserva()` (`confirmada` → `cancelada`
+  con motivo por defecto "Liberada por el staff"; `llego` → `finalizada`; otro estado = error claro),
+  `modificar_reserva()` (solo `confirmada`/`llego`, hora solo en `confirmada`, duración manual,
+  nota de hasta 300 caracteres, al menos un cambio real y verificación de cupo con la duración
+  efectiva excluyendo la propia reserva) y `validar_duracion_manual()`.
+- **DAO** (`app/dao/reserva_dao.py`): `hay_cupo(..., duracion=None)`, `modificar(...)`, y todas las
+  consultas de reserva devuelven `duracion_manual_min`, `duracion_min`, `duracion_automatica` y
+  `hasta`. `liberar_confirmadas_vencidas` respeta la duración manual.
+- **API** (`app/api/routes.py`): `POST /api/v1/reservas/<id>/liberar` y
+  `POST /api/v1/reservas/<id>/modificar`. El error de cupo responde 409 `CUPO_NO_DISPONIBLE`
+  para que la pizarra ofrezca forzar, igual que al confirmar.
+- **Vista**: `app/templates/reservas/_modal_modificar.html` (parcial compartida por la pizarra y
+  el detalle), botón "Liberar", pulsación larga de 600 ms y la marca `⏱` cuando la duración fue
+  editada.
+
+### 7.3 Cómo se probó
+
+- Suite completa: **261 pruebas en verde** (207 previas + 54 nuevas).
+- En el navegador: reserva de 8 pax a las 13:00 → "Llegó" → duración 120 min (ocupa hasta las 15:00);
+  "Liberar" la deja `finalizada`, desaparece de la pizarra y `/reservar` vuelve a ofrecer las horas;
+  "Modificar" cambia hora y personas y, sin cupo, avisa y permite forzar (marca "Forzada");
+  una pendiente no muestra "Liberar" ni "Modificar"; la pulsación larga abre el modal.
+
