@@ -150,8 +150,12 @@ CREATE TABLE reserva (
   hora               TIME NOT NULL,
   hora_anterior      TIME NULL,                                          -- se llena al cambiar la hora (guarda solo el último cambio)
   cantidad_personas  INT  NOT NULL CHECK (cantidad_personas > 0),
+  -- Duración manual en mesa (Fase 3.16). NULL = usar fn_duracion_estadia(cantidad_personas).
+  duracion_manual_min SMALLINT NULL
+                     CHECK (duracion_manual_min IS NULL
+                            OR (duracion_manual_min BETWEEN 15 AND 480 AND duracion_manual_min % 5 = 0)),
   estado             VARCHAR(12) NOT NULL DEFAULT 'pendiente'
-                     CHECK (estado IN ('pendiente','confirmada','rechazada','cancelada','llego','no_llego')),
+                     CHECK (estado IN ('pendiente','confirmada','rechazada','cancelada','llego','no_llego','finalizada')),
   canal              VARCHAR(5)  NOT NULL DEFAULT 'staff' CHECK (canal IN ('web','staff')),
   excede_cupo        BOOLEAN NOT NULL DEFAULT FALSE,                     -- el staff confirmó/creó la reserva aun superando el cupo
   nota               VARCHAR(300) NULL,
@@ -312,9 +316,10 @@ $$ LANGUAGE sql;
 
 -- Carga de reservas por franja para un día (pizarra digital).
 -- Cuenta solo reservas 'confirmada' y 'llego' (las pendientes NO reducen capacidad;
--- 'no_llego', 'cancelada' y 'rechazada' liberan el cupo).
--- Una reserva ocupa mesa durante SU duración (según su tamaño de grupo): fn_duracion_estadia,
--- por eso aparece en cada franja que cubre. Un grupo de 8 ocupa 3 franjas de 30 min,
+-- 'no_llego', 'cancelada', 'rechazada' y 'finalizada' liberan el cupo).
+-- Una reserva ocupa mesa durante SU duración: duracion_manual_min si el staff la editó
+-- (Fase 3.16) o fn_duracion_estadia según su tamaño de grupo. Por eso aparece en cada
+-- franja que cubre. Un grupo de 8 ocupa 3 franjas de 30 min (o más si se extiende),
 -- uno de 5 ocupa 2 y uno de 2 ocupa 1.
 -- Mesas requeridas por reserva = personas / personas_por_mesa, redondeado hacia arriba.
 -- "nivel" alimenta las alertas del staff (el staff NO queda bloqueado):
@@ -343,7 +348,10 @@ LANGUAGE sql STABLE AS $$
   activas AS (
     SELECT r.reserva_id, r.cantidad_personas,
            (r.fecha + r.hora) AS ini,
-           (r.fecha + r.hora) + make_interval(mins => fn_duracion_estadia(r.cantidad_personas)) AS fin,
+           (r.fecha + r.hora) + make_interval(mins => COALESCE(
+             r.duracion_manual_min,
+             fn_duracion_estadia(r.cantidad_personas)
+           )) AS fin,
            CEIL(r.cantidad_personas::numeric / c.personas_por_mesa)::INT AS mesas_req
     FROM reserva r, c
     WHERE r.fecha = p_fecha
@@ -388,11 +396,15 @@ $$;
 
 -- ¿Cabe un grupo nuevo (o una reserva movida) en TODAS las franjas que ocuparía?
 -- Fuera del horario del local devuelve FALSE.
+-- p_duracion (Fase 3.16): duración efectiva de la reserva. NULL = automática por tamaño.
 -- USO: la WEB la usa como filtro duro (el cliente no ve el salón).
 --      El STAFF la usa solo para decidir si muestra la alerta y marca
 --      reserva.excede_cupo = TRUE cuando fuerza; nunca queda bloqueado.
+-- Se elimina la versión de 4 argumentos antes de crear la de 5 para evitar ambigüedad.
+DROP FUNCTION IF EXISTS fn_hay_cupo(DATE, TIME, INT, INT);
 CREATE OR REPLACE FUNCTION fn_hay_cupo(p_fecha DATE, p_hora TIME, p_personas INT,
-                                       p_excluir_reserva INT DEFAULT NULL)
+                                       p_excluir_reserva INT DEFAULT NULL,
+                                       p_duracion INT DEFAULT NULL)
 RETURNS BOOLEAN
 LANGUAGE sql STABLE AS $$
   SELECT COALESCE(bool_and(
@@ -400,6 +412,7 @@ LANGUAGE sql STABLE AS $$
        AND f.mesas + CEIL(p_personas::numeric / c.personas_por_mesa)::INT <= f.limite_mesas), FALSE)
   FROM fn_carga_dia(p_fecha, p_excluir_reserva) f, config_local c
   WHERE c.config_id = 1
-    AND (p_fecha + f.franja_inicio) < (p_fecha + p_hora) + make_interval(mins => fn_duracion_estadia(p_personas))
+    AND (p_fecha + f.franja_inicio) < (p_fecha + p_hora) + make_interval(
+          mins => COALESCE(p_duracion, fn_duracion_estadia(p_personas)))
     AND (p_fecha + f.franja_fin)    > (p_fecha + p_hora);
 $$;

@@ -58,6 +58,15 @@
                         <strong>{{ reserva.cantidad_personas }}</strong>
                     </li>
                     <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted"><i class="bi bi-hourglass-split me-1"></i>Duración en mesa</span>
+                        <strong>
+                            {{ reserva.duracion_min }} min
+                            {% if reserva.duracion_manual_min %}
+                                <span class="badge bg-secondary">editada</span>
+                            {% endif %}
+                        </strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
                         <span class="text-muted"><i class="bi bi-broadcast me-1"></i>Canal</span>
                         <strong>{{ 'Web (cliente la pidió)' if reserva.canal == 'web' else 'Registrada por el staff' }}</strong>
                     </li>
@@ -88,11 +97,18 @@
                 {% elif reserva.estado == 'confirmada' %}
                     <button class="btn btn-success btn-sm" data-requiere-conexion onclick="llego()"><i class="bi bi-person-check me-1"></i>Llegó</button>
                     <button class="btn btn-outline-danger btn-sm" data-requiere-conexion onclick="noLlego()"><i class="bi bi-person-x me-1"></i>No vino</button>
+                    <button class="btn btn-primary btn-sm" data-requiere-conexion onclick="abrirModificar()"><i class="bi bi-pencil-square me-1"></i>Modificar</button>
+                    <button class="btn btn-danger btn-sm" data-requiere-conexion onclick="liberarMesa()"><i class="bi bi-slash-circle me-1"></i>Liberar</button>
+                {% elif reserva.estado == 'llego' %}
+                    <button class="btn btn-primary btn-sm" data-requiere-conexion onclick="abrirModificar()"><i class="bi bi-pencil-square me-1"></i>Modificar</button>
+                    <button class="btn btn-danger btn-sm" data-requiere-conexion onclick="liberarMesa()"><i class="bi bi-slash-circle me-1"></i>Liberar</button>
                 {% endif %}
             </div>
         </div>
     </div>
 </div>
+
+{% include "reservas/_modal_modificar.html" %}
 {% endblock %}
 
 {% block scripts %}
@@ -100,6 +116,20 @@
 <script>
     // Acciones del detalle: mismas reglas que en la pizarra (aviso + forzar)
     const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+    const reservaDetalle = {
+        reserva_id: {{ reserva.reserva_id }},
+        codigo: {{ reserva.codigo | tojson }},
+        cliente_nombre: {{ reserva.cliente_nombre | tojson }},
+        estado: {{ reserva.estado | tojson }},
+        hora: {{ reserva.hora.strftime('%H:%M') | tojson }},
+        cantidad_personas: {{ reserva.cantidad_personas }},
+        duracion_manual_min: {{ reserva.duracion_manual_min if reserva.duracion_manual_min is not none else 'null' }},
+        duracion_min: {{ reserva.duracion_min }},
+        duracion_automatica: {{ reserva.duracion_automatica }},
+        nota: {{ (reserva.nota or '') | tojson }}
+    };
+    const franjasDetalle = {{ franjas_iso | tojson }};
+
     async function accion(url, cuerpo = {}) {
         const respuesta = await fetch(url, {
             method: 'POST',
@@ -113,6 +143,23 @@
         }
         location.reload();
         return cuerpoJson;
+    }
+    function abrirModificar() {
+        abrirModificarReserva(reservaDetalle, franjasDetalle, function () {
+            location.reload();
+        });
+    }
+    function liberarMesa() {
+        if (reservaDetalle.estado === 'llego') {
+            if (!confirm('¿Liberar la mesa? El grupo ya se fue y la reserva quedará finalizada.')) return;
+            accion('{{ url_for("api.liberar_reserva", reserva_id=reserva.reserva_id) }}', {})
+                .catch(() => alert('Sin conexión con el servidor.'));
+            return;
+        }
+        if (!confirm('¿Liberar la mesa? La reserva quedará cancelada.')) return;
+        const motivo = prompt('Motivo (opcional, deja vacío para usar el motivo por defecto):') || '';
+        accion('{{ url_for("api.liberar_reserva", reserva_id=reserva.reserva_id) }}', { motivo: motivo.trim() })
+            .catch(() => alert('Sin conexión con el servidor.'));
     }
     function confirmar() {
         accion('{{ url_for("api.confirmar_reserva", reserva_id=reserva.reserva_id) }}', { forzar: false })

@@ -28,7 +28,10 @@ def detalle(reserva_id):
     reserva = servicio_reservas.obtener_reserva_detalle(reserva_id)
     if not reserva:
         return render_template("errores/404.html"), 404
-    return render_template("reservas/detalle.html", reserva=reserva)
+    # Franjas del día para el modal "Modificar" (Fase 3.16): solo las horas "HH:MM".
+    franjas_iso = [f["franja_inicio"].strftime("%H:%M")
+                   for f in servicio_reservas.carga_dia(reserva["fecha"])]
+    return render_template("reservas/detalle.html", reserva=reserva, franjas_iso=franjas_iso)
 
 
 @reservas_bp.route("/reserva/<int:reserva_id>/ticket")

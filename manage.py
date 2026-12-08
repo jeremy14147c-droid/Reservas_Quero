@@ -200,6 +200,7 @@ def verificar_bd():
         ("reserva", "creado_por"),
         ("reserva", "excede_cupo"),
         ("reserva", "hora_anterior"),
+        ("reserva", "duracion_manual_min"),
         ("pedido", "canal"),
         ("pedido", "creado_por"),
         ("pedido", "motivo_rechazo"),
@@ -262,7 +263,7 @@ def verificar_bd():
     if faltantes:
         click.secho(
             f"\nFaltan {len(faltantes)} objetos. Aplica las migraciones de "
-            f"migraciones/ en orden (001 a 013) sobre esta base.",
+            f"migraciones/ en orden (001 a 014) sobre esta base.",
             fg="red", bold=True,
         )
         sys.exit(1)

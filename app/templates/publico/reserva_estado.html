@@ -57,6 +57,12 @@
                         <i class="bi bi-emoji-smile display-6 d-block mb-2"></i>
                         <strong>Ya estás en el local. ¡Buen provecho!</strong>
                     </div>
+                {% elif reserva.estado == 'finalizada' %}
+                    <div class="alert estado-grande bg-secondary-subtle border-secondary mb-4 py-3">
+                        <i class="bi bi-check2-all display-6 d-block mb-2"></i>
+                        <strong>¡Gracias por tu visita!</strong>
+                        <p class="mb-0 small mt-1">Tu reserva ya terminó. Te esperamos en otra ocasión.</p>
+                    </div>
                 {% endif %}
 
                 <!-- Datos de la reserva (solo lo que el cliente debe ver) -->

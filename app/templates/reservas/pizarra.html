@@ -19,6 +19,11 @@
     }
     .card-reserva {
         border-left-width: 5px;
+        /* Fase 3.16: pulsación larga sobre la tarjeta sin seleccionar texto. */
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
     }
     .reserva-atrasada {
         border-color: #dc3545 !important;
@@ -224,6 +229,8 @@
 <!-- Aviso flotante -->
 <div id="toast-aviso" class="alert alert-success py-2 px-3 shadow-lg position-fixed bottom-0 end-0 m-3 d-none" role="alert"></div>
 <div id="toast-error" class="alert alert-danger py-2 px-3 shadow-lg position-fixed bottom-0 end-0 m-3 d-none" role="alert"></div>
+
+{% include "reservas/_modal_modificar.html" %}
 {% endblock %}
 
 {% block scripts %}
@@ -259,6 +266,12 @@ function hora12(hhmm) {
     const pm = h >= 12;
     h = h % 12; if (h === 0) h = 12;
     return h + ':' + m + (pm ? ' pm' : ' am');
+}
+function duracionTexto(min) {
+    if (!min) return '';
+    if (min % 60 === 0) return (min / 60) + ' h';
+    if (min > 60) return Math.floor(min / 60) + ' h ' + (min % 60) + ' min';
+    return min + ' min';
 }
 function fechaTexto(iso) {
     if (!iso) return '';
@@ -597,13 +610,19 @@ function tarjetaReserva(r) {
         acciones = '<div class="small text-success mt-2"><i class="bi bi-check2-circle"></i> Ya llegó</div>';
     }
     return `
-    <div class="card card-reserva mb-2 ${borde} ${atrasada}" id="res-${r.reserva_id}">
+    <div class="card card-reserva mb-2 ${borde} ${atrasada}" id="res-${r.reserva_id}"
+         onpointerdown="iniciarPulsacionModificar(event, ${r.reserva_id})"
+         onpointerup="cancelarPulsacionModificar()"
+         onpointermove="moverPulsacionModificar(event)"
+         onpointercancel="cancelarPulsacionModificar()"
+         oncontextmenu="return false;">
         <div class="card-body p-2">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <strong class="small">${esc(r.cliente_nombre)}</strong>
                     <span class="badge bg-dark badge-capa">${esc(r.codigo)}</span>
                     ${r.excede_cupo ? '<span class="badge bg-warning text-dark badge-capa" title="Fue forzada: superó el cupo">Forzada</span>' : ''}
+                    ${r.duracion_manual_min ? '<span class="badge bg-secondary badge-capa" title="Duración editada por el staff">⏱ ' + duracionTexto(r.duracion_manual_min) + '</span>' : ''}
                     <div class="small text-muted">
                         <span class="bloque-fecha-hora bfh-${r.estado === 'llego' ? 'confirmada' : (r.estado === 'confirmada' ? 'confirmada' : 'cancelada')}">${fechaTexto(r.fecha)} · ${hora12(r.hora)}</span>
                         · ${r.cantidad_personas} pax
@@ -656,11 +675,14 @@ function menuContacto(r, esPendiente) {
     items += `<li><hr class="dropdown-divider"></li>
         <li><a class="dropdown-item" href="/staff/reserva/${r.reserva_id}"><i class="bi bi-eye me-2"></i>Ver detalle</a></li>
         <li><a class="dropdown-item" href="/staff/reserva/${r.reserva_id}/ticket" target="_blank"><i class="bi bi-printer me-2"></i>Imprimir ticket</a></li>`;
+    if (r.estado === 'confirmada' || r.estado === 'llego') {
+        items += `<li><a class="dropdown-item" href="#" data-requiere-conexion onclick="abrirModificar(${r.reserva_id}); return false;"><i class="bi bi-pencil-square me-2"></i>Modificar</a></li>`;
+    }
     if (r.estado === 'confirmada') {
         items += `<li><a class="dropdown-item" href="#" data-requiere-conexion onclick="abrirCambiarHora(${r.reserva_id}); return false;"><i class="bi bi-clock-history me-2"></i>Cambiar hora</a></li>`;
     }
-    if (r.estado === 'confirmada') {
-        items += `<li><a class="dropdown-item text-danger" href="#" data-requiere-conexion onclick="cancelarReserva(${r.reserva_id}); return false;"><i class="bi bi-slash-circle me-2"></i>Cancelar reserva</a></li>`;
+    if (r.estado === 'confirmada' || r.estado === 'llego') {
+        items += `<li><a class="dropdown-item text-danger" href="#" data-requiere-conexion onclick="liberarMesa(${r.reserva_id}, '${r.estado}'); return false;"><i class="bi bi-slash-circle me-2"></i>Liberar</a></li>`;
     }
     return `<ul class="dropdown-menu dropdown-menu-end">${items}</ul>`;
 }
@@ -705,12 +727,59 @@ async function rechazarTodasReservas(cantidad) {
         : mostrarAviso(r.cuerpo.error.mensaje, true);
     refrescar();
 }
-async function cancelarReserva(id) {
-    if (!confirm('¿Cancelar la reserva?')) return;
-    const motivo = prompt('Motivo de la cancelación (opcional, deja vacío si no):') || '';
-    const r = await api('/api/v1/reservas/' + id + '/cancelar', { motivo: motivo.trim() });
-    r.cuerpo.ok ? mostrarAviso('Reserva cancelada.') : mostrarAviso(r.cuerpo.error.mensaje, true);
+async function liberarMesa(id, estado) {
+    let motivo = '';
+    if (estado === 'llego') {
+        if (!confirm('¿Liberar la mesa? El grupo ya se fue y la reserva quedará finalizada.')) return;
+    } else {
+        if (!confirm('¿Liberar la mesa? La reserva quedará cancelada.')) return;
+        motivo = prompt('Motivo (opcional, deja vacío para usar el motivo por defecto):') || '';
+    }
+    const r = await api('/api/v1/reservas/' + id + '/liberar', { motivo: motivo.trim() });
+    r.cuerpo.ok ? mostrarAviso('Mesa liberada.') : mostrarAviso(r.cuerpo.error.mensaje, true);
     refrescar();
+}
+
+/* ---------------- modificar reserva (menú ⋮, detalle y pulsación larga) ---------------- */
+function abrirModificar(id) {
+    const todas = [];
+    (datosDia.franjas || []).forEach(f => todas.push(...f.ocupan));
+    (datosDia.pendientes || []).forEach(p => todas.push(p));
+    const reserva = todas.find(x => x.reserva_id === id);
+    if (!reserva) { mostrarAviso('No se encontró la reserva en los datos actuales.', true); return; }
+    const franjas = (datosDia.franjas || []).map(f => f.franja_inicio);
+    abrirModificarReserva(reserva, franjas, function () {
+        mostrarAviso('Reserva modificada.');
+        refrescar();
+    });
+}
+
+/* Pulsación larga (600 ms) sobre una tarjeta aceptada: abre "Modificar".
+   Se cancela si el dedo se mueve más de 10 px o si el toque empezó en un
+   enlace o botón (incluido el menú ⋮). */
+let pulsacionModificar = null;
+function iniciarPulsacionModificar(evento, id) {
+    if (evento.button && evento.button !== 0) return;
+    if (evento.target.closest('a, button, .dropdown-menu, input, select, textarea')) return;
+    const x = evento.clientX, y = evento.clientY;
+    const timer = setTimeout(function () {
+        pulsacionModificar = null;
+        abrirModificar(id);
+    }, 600);
+    pulsacionModificar = { timer: timer, x: x, y: y };
+}
+function moverPulsacionModificar(evento) {
+    if (!pulsacionModificar) return;
+    if (Math.abs(evento.clientX - pulsacionModificar.x) > 10 ||
+        Math.abs(evento.clientY - pulsacionModificar.y) > 10) {
+        cancelarPulsacionModificar();
+    }
+}
+function cancelarPulsacionModificar() {
+    if (pulsacionModificar) {
+        clearTimeout(pulsacionModificar.timer);
+        pulsacionModificar = null;
+    }
 }
 
 /* ---------------- cambiar hora (dos toques) ---------------- */

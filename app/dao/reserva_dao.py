@@ -21,11 +21,11 @@ class ReservaDAO:
             (cliente_id, fecha, hora)
         )
 
-    def hay_cupo(self, fecha, hora, personas, excluir_reserva_id=None):
-        """Llama a la función SQL fn_hay_cupo."""
+    def hay_cupo(self, fecha, hora, personas, excluir_reserva_id=None, duracion=None):
+        """Llama a la función SQL fn_hay_cupo (Fase 3.16: duración opcional)."""
         fila = consultar_uno(
-            "SELECT fn_hay_cupo(%s, %s, %s, %s) AS hay_cupo",
-            (fecha, hora, personas, excluir_reserva_id)
+            "SELECT fn_hay_cupo(%s, %s, %s, %s, %s) AS hay_cupo",
+            (fecha, hora, personas, excluir_reserva_id, duracion)
         )
         return bool(fila["hay_cupo"]) if fila else False
 
@@ -75,22 +75,28 @@ class ReservaDAO:
         return consultar_uno(
             """
             SELECT reserva_id, codigo, token, cliente_id, fecha, hora, hora_anterior,
-                   cantidad_personas, nota, estado, motivo, excede_cupo, creado_en
+                   cantidad_personas, duracion_manual_min, nota, estado, motivo,
+                   excede_cupo, creado_en
             FROM reserva WHERE reserva_id = %s
             """,
             (reserva_id,)
         )
 
     def obtener_detalle(self, reserva_id):
-        """Obtiene la reserva con datos del cliente y duración calculada."""
+        """Obtiene la reserva con datos del cliente y duración efectiva."""
         return consultar_uno(
             """
             SELECT r.reserva_id, r.codigo, r.token, r.fecha, r.hora, r.hora_anterior,
-                   r.cantidad_personas, r.estado, r.motivo, r.nota, r.excede_cupo,
-                   r.creado_en, r.actualizado_en,
+                   r.cantidad_personas, r.duracion_manual_min, r.estado, r.motivo,
+                   r.nota, r.excede_cupo, r.creado_en, r.actualizado_en,
                    c.cliente_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
                    c.correo AS cliente_correo,
-                   fn_duracion_estadia(r.cantidad_personas) AS duracion_min
+                   COALESCE(r.duracion_manual_min,
+                            fn_duracion_estadia(r.cantidad_personas)) AS duracion_min,
+                   fn_duracion_estadia(r.cantidad_personas) AS duracion_automatica,
+                   (r.hora + make_interval(mins => COALESCE(
+                       r.duracion_manual_min,
+                       fn_duracion_estadia(r.cantidad_personas))))::time AS hasta
             FROM reserva r
             JOIN cliente c ON r.cliente_id = c.cliente_id
             WHERE r.reserva_id = %s
@@ -103,12 +109,16 @@ class ReservaDAO:
         return consultar_uno(
             """
             SELECT r.reserva_id, r.codigo, r.token, r.fecha, r.hora, r.hora_anterior,
-                   r.cantidad_personas, r.estado, r.canal, r.motivo, r.nota, r.excede_cupo,
-                   r.creado_en,
+                   r.cantidad_personas, r.duracion_manual_min, r.estado, r.canal,
+                   r.motivo, r.nota, r.excede_cupo, r.creado_en,
                    c.cliente_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
                    c.correo AS cliente_correo,
-                   fn_duracion_estadia(r.cantidad_personas) AS duracion_min,
-                   (r.hora + make_interval(mins => fn_duracion_estadia(r.cantidad_personas)))::time AS hasta
+                   COALESCE(r.duracion_manual_min,
+                            fn_duracion_estadia(r.cantidad_personas)) AS duracion_min,
+                   fn_duracion_estadia(r.cantidad_personas) AS duracion_automatica,
+                   (r.hora + make_interval(mins => COALESCE(
+                       r.duracion_manual_min,
+                       fn_duracion_estadia(r.cantidad_personas))))::time AS hasta
             FROM reserva r
             JOIN cliente c ON r.cliente_id = c.cliente_id
             WHERE r.codigo = %s
@@ -121,11 +131,13 @@ class ReservaDAO:
         return consultar_uno(
             """
             SELECT r.reserva_id, r.codigo, r.token, r.fecha, r.hora, r.hora_anterior,
-                   r.cantidad_personas, r.estado, r.motivo, r.nota, r.excede_cupo,
-                   r.creado_en,
+                   r.cantidad_personas, r.duracion_manual_min, r.estado, r.motivo,
+                   r.nota, r.excede_cupo, r.creado_en,
                    c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
                    c.correo AS cliente_correo,
-                   fn_duracion_estadia(r.cantidad_personas) AS duracion_min
+                   COALESCE(r.duracion_manual_min,
+                            fn_duracion_estadia(r.cantidad_personas)) AS duracion_min,
+                   fn_duracion_estadia(r.cantidad_personas) AS duracion_automatica
             FROM reserva r
             JOIN cliente c ON r.cliente_id = c.cliente_id
             WHERE r.token = %s
@@ -134,16 +146,20 @@ class ReservaDAO:
         )
 
     def listar_del_dia(self, fecha):
-        """Lista las reservas de un día con datos del cliente y duración."""
+        """Lista las reservas de un día con datos del cliente y duración efectiva."""
         return consultar_todos(
             """
             SELECT r.reserva_id, r.codigo, r.token, r.fecha, r.hora, r.hora_anterior,
-                   r.cantidad_personas, r.estado, r.canal, r.motivo, r.nota, r.excede_cupo,
-                   r.creado_en,
+                   r.cantidad_personas, r.duracion_manual_min, r.estado, r.canal,
+                   r.motivo, r.nota, r.excede_cupo, r.creado_en,
                    c.cliente_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
                    c.correo AS cliente_correo,
-                   fn_duracion_estadia(r.cantidad_personas) AS duracion_min,
-                   (r.hora + make_interval(mins => fn_duracion_estadia(r.cantidad_personas)))::time AS hasta
+                   COALESCE(r.duracion_manual_min,
+                            fn_duracion_estadia(r.cantidad_personas)) AS duracion_min,
+                   fn_duracion_estadia(r.cantidad_personas) AS duracion_automatica,
+                   (r.hora + make_interval(mins => COALESCE(
+                       r.duracion_manual_min,
+                       fn_duracion_estadia(r.cantidad_personas))))::time AS hasta
             FROM reserva r
             JOIN cliente c ON r.cliente_id = c.cliente_id
             WHERE r.fecha = %s
@@ -205,6 +221,31 @@ class ReservaDAO:
             (nueva_hora, hora_anterior, excede_cupo, reserva_id)
         )
 
+    def modificar(self, reserva_id, hora, cantidad_personas, duracion_manual_min,
+                  nota, excede_cupo=None, hora_anterior=None):
+        """Modifica una reserva completa (Fase 3.16).
+
+        `excede_cupo=None` conserva el valor actual (solo cambió la nota).
+        `hora_anterior=None` conserva el último cambio de hora guardado.
+        """
+        return ejecutar_retornando(
+            """
+            UPDATE reserva
+            SET hora = %s,
+                hora_anterior = COALESCE(%s, hora_anterior),
+                cantidad_personas = %s,
+                duracion_manual_min = %s,
+                nota = %s,
+                excede_cupo = COALESCE(%s, excede_cupo),
+                actualizado_en = now()
+            WHERE reserva_id = %s
+            RETURNING reserva_id, codigo, hora, hora_anterior, cantidad_personas,
+                      duracion_manual_min, nota, estado, excede_cupo, actualizado_en
+            """,
+            (hora, hora_anterior, cantidad_personas, duracion_manual_min,
+             nota, excede_cupo, reserva_id)
+        )
+
     def liberar_pendientes_vencidas(self, ahora, margen_min=15):
         """Cierra las pendientes cuando ya pasó su hora + margen_vencimiento_min.
         El margen es configurable para que el staff alcance a confirmar solicitudes
@@ -236,7 +277,10 @@ class ReservaDAO:
                 actualizado_en = %s
             WHERE r.estado = 'confirmada'
               -- Misma precaución: comparar con la hora local de Lima.
-              AND ((r.fecha + r.hora) + make_interval(mins => fn_duracion_estadia(r.cantidad_personas)))
+              -- Fase 3.16: respeta la duración manual si el staff la extendió/redujo.
+              AND ((r.fecha + r.hora) + make_interval(mins => COALESCE(
+                       r.duracion_manual_min,
+                       fn_duracion_estadia(r.cantidad_personas))))
                   <= (%s AT TIME ZONE 'America/Lima')
             RETURNING r.reserva_id
             """,
